@@ -8,6 +8,12 @@ export const LOCALES = [
     "og": "en_US"
   },
   {
+    "lang": "de",
+    "name": "Deutsch",
+    "path": "/de",
+    "og": "de_DE"
+  },
+  {
     "lang": "es",
     "name": "Español",
     "path": "/es",
