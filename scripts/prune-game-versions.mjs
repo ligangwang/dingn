@@ -16,14 +16,125 @@
 //
 // Production runs it from the Website workflow (Run workflow: the game's id
 // and migration prune-game-versions-dry-run or prune-game-versions).
+import { rm } from "node:fs/promises";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   bucket,
   compareVersions,
   firestore,
   ID,
+  isPreview,
+  localDir,
+  updateRecord,
   VERSION,
 } from "./game-registry.mjs";
+
+const managedGames = new Set([
+  "chromaloop",
+  "crowdrush",
+  "gemsurge",
+  "memory",
+  "rubikscube",
+  "tidehop",
+  "tilezen",
+]);
+
+/** Queue obsolete releases atomically with the new live pointer. */
+export function retainGameReleases(record, now) {
+  if (!managedGames.has(record.id) || refusal(record.id, record)) return record;
+
+  const releases = Object.entries(record.versions).filter(([version]) =>
+    VERSION.test(version),
+  );
+  const rollbacks = releases
+    .filter(
+      ([version, release]) =>
+        version !== record.live &&
+        !isPreview(record, release) &&
+        !release.rejectReason,
+    )
+    .sort(
+      ([a, left], [b, right]) =>
+        (right.reviewedAt ?? right.publishedAt ?? "").localeCompare(
+          left.reviewedAt ?? left.publishedAt ?? "",
+        ) || compareVersions(b, a),
+    )
+    .slice(0, 2)
+    .map(([version]) => version);
+  const kept = new Set([
+    record.live,
+    record.beta,
+    ...rollbacks,
+    ...Object.keys(record.pending ?? {}),
+  ]);
+  const obsolete = releases
+    .filter(
+      ([version, release]) =>
+        !kept.has(version) &&
+        (!isPreview(record, release) || release.rejectReason),
+    )
+    .map(([version]) => version);
+  if (!obsolete.length) return record;
+
+  return {
+    ...pruned(record, obsolete, now),
+    pendingPrunedFiles: [
+      ...new Set([...(record.pendingPrunedFiles ?? []), ...obsolete]),
+    ],
+  };
+}
+
+async function storageBucket() {
+  const { getStorage } = await import("firebase-admin/storage");
+  const { getApps } = await import("firebase-admin/app");
+  await firestore();
+  const app = getApps().find((a) => a.name === "dingn-games");
+  return getStorage(app).bucket(bucket());
+}
+
+async function deleteVersionFiles(id, version) {
+  const local = localDir();
+  if (local) {
+    await rm(path.join(local, "games", id, version), {
+      recursive: true,
+      force: true,
+    });
+    return;
+  }
+  await (
+    await storageBucket()
+  ).deleteFiles({ prefix: `games/${id}/${version}/`, force: true });
+}
+
+/** Retry file deletions that could not finish after the registry changed. */
+export async function cleanRetiredGameFiles(
+  record,
+  remove = deleteVersionFiles,
+) {
+  if (!managedGames.has(record.id) || !record.pendingPrunedFiles?.length)
+    return;
+
+  const tombstones = new Set(leftovers(record));
+  const deleted = new Set();
+  for (const version of record.pendingPrunedFiles) {
+    if (!tombstones.has(version)) continue;
+    try {
+      await remove(record.id, version);
+      deleted.add(version);
+    } catch (error) {
+      console.error("game release cleanup", record.id, version, error);
+    }
+  }
+  if (deleted.size) {
+    await updateRecord(record.id, (current) => ({
+      ...current,
+      pendingPrunedFiles: (current.pendingPrunedFiles ?? []).filter(
+        (version) => !deleted.has(version),
+      ),
+    }));
+  }
+}
 
 /** The versions of a record that would go: those older than its live one, but never its beta. */
 export function prunable(record) {
@@ -131,13 +242,9 @@ export async function pruneGameVersions(
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { getStorage } = await import("firebase-admin/storage");
-  const { getApps } = await import("firebase-admin/app");
-  const db = await firestore();
-  const app = getApps().find((a) => a.name === "dingn-games");
   await pruneGameVersions(process.argv[2], {
-    db,
-    files: getStorage(app).bucket(bucket()),
+    db: await firestore(),
+    files: await storageBucket(),
     apply: process.argv.includes("--apply"),
   });
   process.exit(0);
