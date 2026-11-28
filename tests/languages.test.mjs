@@ -90,8 +90,16 @@ test("pages map between languages by their prefix", () => {
 test("a browser's languages pick the closest one dingn speaks", () => {
   assert.equal(matchLocale("pt-PT,pt;q=0.9,en;q=0.8"), "pt-BR");
   assert.equal(matchLocale(["es-MX", "en"]), "es");
-  assert.equal(matchLocale("zh-TW"), "zh-CN");
-  assert.equal(matchLocale("fr-FR,de"), "en");
+  assert.equal(matchLocale("zh-TW"), "zh-TW");
+  assert.equal(matchLocale("zh-CN"), "zh-CN");
+  assert.equal(matchLocale("zh"), "zh-CN");
+  // Chinese in traditional characters is Taiwan's, and Tagalog is Filipino.
+  assert.equal(matchLocale("zh-HK,zh;q=0.9"), "zh-TW");
+  assert.equal(matchLocale("zh-Hant"), "zh-TW");
+  assert.equal(matchLocale("tl-PH"), "fil");
+  assert.equal(matchLocale("fr-FR,de"), "fr");
+  assert.equal(matchLocale("de-AT"), "de");
+  assert.equal(matchLocale("it-IT,ru"), "en");
   assert.equal(matchLocale(""), "en");
 });
 

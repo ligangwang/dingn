@@ -1,6 +1,6 @@
 {
   "name": "dingn-web",
-  "version": "2.20.1",
+  "version": "2.21.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
