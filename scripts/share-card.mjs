@@ -14,8 +14,8 @@
 // from the address. The card is an SVG put together here and turned into a
 // PNG by resvg. Text is drawn with the fonts the server has: Open Sans
 // (public/fonts) for Latin text, and the system's fonts for Chinese,
-// Japanese and Korean (the image installs Noto Sans CJK, see the
-// Dockerfile). If the picture can't be drawn, the request goes to the
+// Japanese, Korean, Thai and Hindi (the image installs Noto Sans CJK, Thai
+// and Devanagari, see the Dockerfile). If the picture can't be drawn, the request goes to the
 // game's cover instead, so a preview always has one.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -64,8 +64,12 @@ export function widthOf(text, size) {
   let ems = 0;
   for (const ch of text) {
     const code = ch.codePointAt(0);
-    if (code >= 0x1100 && !(code >= 0x2000 && code < 0x2e80))
+    if (/\p{Mn}/u.test(ch))
+      continue; // marks drawn above or below a letter (Thai, Hindi, Vietnamese)
+    else if (code >= 0x1100 && !(code >= 0x2000 && code < 0x2e80))
       ems += 1; // Chinese, Japanese, Korean and full-width forms
+    else if (code >= 0x0900 && code < 0x0980)
+      ems += 0.75; // Hindi
     else if (ch === " ") ems += 0.3;
     else if (/[iljI.,:;'!|()[\]]/.test(ch)) ems += 0.34;
     else if (/[mwMW@%]/.test(ch)) ems += 0.92;
@@ -92,7 +96,8 @@ export function fit(text, width, max, min) {
 
 const INK = "#151923";
 const LIME = "#D5FF58";
-const FONTS = "Open Sans, Noto Sans CJK SC, Noto Sans CJK JP, sans-serif";
+const FONTS =
+  "Open Sans, Noto Sans CJK SC, Noto Sans CJK JP, Noto Sans Thai, Noto Sans Devanagari, sans-serif";
 
 /**
  * A challenge's card as SVG. `challenge` is findChallenge()'s (its score is

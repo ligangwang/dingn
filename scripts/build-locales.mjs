@@ -19,7 +19,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Open Graph locale codes for languages whose region isn't the language code. */
-const OG = { ja: "ja_JP", ko: "ko_KR", es: "es_ES", id: "id_ID", en: "en_US" };
+const OG = {
+  ja: "ja_JP",
+  ko: "ko_KR",
+  es: "es_ES",
+  id: "id_ID",
+  en: "en_US",
+  de: "de_DE",
+  fr: "fr_FR",
+  th: "th_TH",
+  vi: "vi_VN",
+  hi: "hi_IN",
+  ms: "ms_MY",
+  fil: "tl_PH",
+};
 export const ogLocale = (lang) => OG[lang] ?? lang.replace("-", "_");
 
 /** Problems with a pack, as messages (none for a good pack). */
@@ -27,7 +40,10 @@ export function checkPack(pack, file = "pack") {
   const problems = [];
   const at = (m) => problems.push(`${file}: ${m}`);
   if (typeof pack?.name !== "string" || !pack.name) at("needs a name");
-  if (typeof pack?.lang !== "string" || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(pack.lang))
+  if (
+    typeof pack?.lang !== "string" ||
+    !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(pack.lang)
+  )
     at('needs a lang such as "es" or "pt-BR"');
   if (typeof pack?.path !== "string" || !/^\/[a-z]{2,3}$/.test(pack.path))
     at('needs a path such as "/es"');
@@ -53,11 +69,13 @@ export function readPacks(dir) {
       const pack = JSON.parse(readFileSync(path.join(dir, f), "utf8"));
       const problems = checkPack(pack, f);
       if (problems.length) throw new Error(problems.join("\n"));
-      if (f !== `${pack.lang}.json`) throw new Error(`${f}: name it ${pack.lang}.json`);
+      if (f !== `${pack.lang}.json`)
+        throw new Error(`${f}: name it ${pack.lang}.json`);
       return pack;
     });
   const paths = packs.map((p) => p.path);
-  if (new Set(paths).size !== paths.length) throw new Error("two packs share a path");
+  if (new Set(paths).size !== paths.length)
+    throw new Error("two packs share a path");
   return packs;
 }
 
@@ -88,11 +106,16 @@ export function buildLocales(repo) {
   const out = path.join(repo, "public", "locales");
   mkdirSync(out, { recursive: true });
   for (const pack of packs)
-    writeFileSync(path.join(out, `${pack.lang}.json`), JSON.stringify(pack.strings));
+    writeFileSync(
+      path.join(out, `${pack.lang}.json`),
+      JSON.stringify(pack.strings),
+    );
   return packs;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const packs = buildLocales(path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
+  const packs = buildLocales(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), ".."),
+  );
   console.log(`languages: en, ${packs.map((p) => p.lang).join(", ")}`);
 }

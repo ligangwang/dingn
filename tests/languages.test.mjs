@@ -29,12 +29,20 @@ const packs = readPacks("locales");
 
 test("every pack is well formed and the language list matches the packs", () => {
   assert.deepEqual(packs.map((p) => p.lang).sort(), [
+    "de",
     "es",
+    "fil",
+    "fr",
+    "hi",
     "id",
     "ja",
     "ko",
+    "ms",
     "pt-BR",
+    "th",
+    "vi",
     "zh-CN",
+    "zh-TW",
   ]);
   // The committed list is what build-locales writes from the packs.
   assert.equal(

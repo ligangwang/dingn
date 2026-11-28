@@ -1,12 +1,27 @@
 export declare const PROTOCOL: 1;
 /**
- * A language: "en", "zh-CN", "es", "pt-BR", "id", "ja", "ko", or another
- * dingn adds later. A game gets only languages its game.json `languages`
+ * A language: "en", "zh-CN", "zh-TW", "es", "pt-BR", "id", "ja", "ko", "th",
+ * "ms", "fil", "hi", "vi", "de", "fr", or another dingn adds later. A game gets only languages its game.json `languages`
  * lists (English and Chinese for games that list none), so it can show any
  * code it receives.
  */
 export type Locale =
-  "en" | "zh-CN" | "es" | "pt-BR" | "id" | "ja" | "ko" | (string & {});
+  | "en"
+  | "zh-CN"
+  | "zh-TW"
+  | "es"
+  | "pt-BR"
+  | "id"
+  | "ja"
+  | "ko"
+  | "th"
+  | "ms"
+  | "fil"
+  | "hi"
+  | "vi"
+  | "de"
+  | "fr"
+  | (string & {});
 export type Player = {
   signedIn: boolean;
   name: string;

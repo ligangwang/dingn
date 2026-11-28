@@ -40,17 +40,28 @@ export function localePath(path, locale) {
  * The language a visitor wants, from a browser language list such as
  * navigator.languages or an Accept-Language header ("pt-BR,pt;q=0.9,en"):
  * an exact match first, then the same base language ("pt" for "pt-BR").
- * English when none matches.
+ * Chinese in traditional characters (zh-Hant, Hong Kong, Macau) is zh-TW,
+ * and Tagalog ("tl") is Filipino. English when none matches.
  */
 export function matchLocale(wanted) {
-  const list = (Array.isArray(wanted) ? wanted : String(wanted ?? "").split(","))
+  const list = (
+    Array.isArray(wanted) ? wanted : String(wanted ?? "").split(",")
+  )
     .map((w) => String(w).split(";")[0].trim())
     .filter(Boolean);
   for (const w of list) {
     const exact = LOCALES.find((l) => l.lang.toLowerCase() === w.toLowerCase());
     if (exact) return exact.lang;
     const base = w.toLowerCase().split("-")[0];
-    const same = LOCALES.find((l) => l.lang.toLowerCase().split("-")[0] === base);
+    const other = /^zh-(hant|hk|mo)\b/i.test(w)
+      ? "zh-TW"
+      : base === "tl"
+        ? "fil"
+        : "";
+    if (other && isLocale(other)) return other;
+    const same = LOCALES.find(
+      (l) => l.lang.toLowerCase().split("-")[0] === base,
+    );
     if (same) return same.lang;
   }
   return DEFAULT_LOCALE;
