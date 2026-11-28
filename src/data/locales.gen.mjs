@@ -38,6 +38,12 @@ export const LOCALES = [
     "og": "ko_KR"
   },
   {
+    "lang": "ms",
+    "name": "Bahasa Melayu",
+    "path": "/ms",
+    "og": "ms_MY"
+  },
+  {
     "lang": "pt-BR",
     "name": "Português (Brasil)",
     "path": "/pt",
@@ -48,5 +54,11 @@ export const LOCALES = [
     "name": "简体中文",
     "path": "/zh",
     "og": "zh_CN"
+  },
+  {
+    "lang": "zh-TW",
+    "name": "繁體中文",
+    "path": "/tw",
+    "og": "zh_TW"
   }
 ];
