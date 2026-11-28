@@ -78,6 +78,7 @@ export function SignIn() {
             id="signin-email"
             name="email"
             type="email"
+            dir="ltr"
             autoComplete="username"
             required
             maxLength={254}

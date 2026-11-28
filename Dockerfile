@@ -18,9 +18,8 @@ RUN npm run build
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
-# Fonts for the pictures of challenge links (scripts/share-card.mjs), which
-# name players and games in Chinese, Japanese and Korean too.
-RUN apk add --no-cache font-noto-cjk
+# Fonts for the pictures of challenge links (scripts/share-card.mjs).
+RUN apk add --no-cache font-noto-cjk font-noto-arabic font-noto-devanagari font-noto-thai
 # Only server dependencies (firebase-admin, Stripe and resvg, which draws
 # the challenge pictures) ship in the runtime image.
 COPY server/package.json server/package-lock.json ./

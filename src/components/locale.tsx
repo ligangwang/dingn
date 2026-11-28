@@ -13,6 +13,7 @@ import {
   isLocale,
   loadPack,
   localeFromPath,
+  localeInfo,
   localePath,
   matchLocale,
   pick,
@@ -60,6 +61,7 @@ export function LocaleProvider({
   const locale = switched ?? (path ? localeFromPath(path) : (fixed ?? "en"));
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.documentElement.dir = localeInfo(locale).dir ?? "ltr";
   }, [locale]);
   useEffect(() => {
     let saved: string | null = null;
@@ -113,10 +115,15 @@ export function LocaleProvider({
     </LocaleContext.Provider>
   );
 }
-/** The root <html>, with lang matching the page's URL so crawlers see it in the HTML. */
+/** The root <html>, with the language and direction of the page's URL. */
 export function LocaleHtml({ children }: { children: ReactNode }) {
+  const locale = localeFromPath(usePathname());
   return (
-    <html lang={localeFromPath(usePathname())} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={localeInfo(locale).dir ?? "ltr"}
+      suppressHydrationWarning
+    >
       {children}
     </html>
   );
@@ -156,9 +163,10 @@ export function Text({ children }: { children: string }) {
   return <>{useLocale().t(children)}</>;
 }
 export function LanguageSwitcher() {
-  const { locale, setLocale } = useLocale();
+  const { locale, setLocale, t } = useLocale();
+  const label = t("Language");
   return (
-    <label className="language-switch" title="Language">
+    <label className="language-switch" title={label}>
       <svg
         width="22"
         height="22"
@@ -173,14 +181,19 @@ export function LanguageSwitcher() {
         <ellipse cx="12" cy="12" rx="4" ry="9" />
         <path d="M3 12h18" />
       </svg>
-      <span className="sr-only">Language</span>
+      <span className="sr-only">{label}</span>
       <select
-        aria-label="Language"
+        aria-label={label}
         value={locale}
         onChange={(e) => setLocale(e.target.value as Locale)}
       >
         {LOCALES.map((l) => (
-          <option key={l.lang} value={l.lang} lang={l.lang}>
+          <option
+            key={l.lang}
+            value={l.lang}
+            lang={l.lang}
+            dir={l.dir ?? "ltr"}
+          >
             {l.name}
           </option>
         ))}

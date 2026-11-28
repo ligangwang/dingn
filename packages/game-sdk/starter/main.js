@@ -3,6 +3,7 @@ import { copy } from "./copy.mjs";
 
 const MODE = "tap-v1";
 const ROUND_MS = 5000;
+const RTL_LOCALES = new Set(["ar", "ur-PK"]);
 const $ = (id) => document.getElementById(id);
 const dingn = await connect();
 const incoming = dingn.challenge;
@@ -26,6 +27,7 @@ let status = null;
 function render() {
   const text = copy[locale] ?? copy.en;
   document.documentElement.lang = copy[locale] ? locale : "en";
+  document.documentElement.dir = RTL_LOCALES.has(locale) ? "rtl" : "ltr";
   const format = new Intl.NumberFormat(document.documentElement.lang);
   $("tap").textContent = text.tap;
   $("score").textContent = `${text.points}: ${format.format(score)}`;

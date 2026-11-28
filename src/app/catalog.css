@@ -166,7 +166,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding-right: 12px;
+  padding-inline-end: 12px;
 }
 .featured-copy .eyebrow {
   color: var(--green);
@@ -306,7 +306,7 @@
 .game-tag {
   position: absolute;
   top: 12px;
-  left: 12px;
+  inset-inline-start: 12px;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 11px;
@@ -437,7 +437,10 @@
 }
 .breadcrumbs li + li::before {
   content: "›";
-  margin-right: 6px;
+  margin-inline-end: 6px;
+}
+[dir="rtl"] .breadcrumbs li + li::before {
+  content: "‹";
 }
 .breadcrumbs a {
   color: inherit;

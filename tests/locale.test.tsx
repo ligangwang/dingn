@@ -90,13 +90,23 @@ test("every Chinese page declares its own canonical URL and hreflang alternates"
   expect(meta.alternates?.canonical).toBe("https://dingn.com/zh/feedback/");
   // Every language's address, from the packs in locales/.
   expect(meta.alternates?.languages).toEqual({
+    ar: "https://dingn.com/ar/feedback/",
+    de: "https://dingn.com/de/feedback/",
     en: "https://dingn.com/feedback/",
     es: "https://dingn.com/es/feedback/",
+    fil: "https://dingn.com/fil/feedback/",
+    fr: "https://dingn.com/fr/feedback/",
+    hi: "https://dingn.com/hi/feedback/",
     id: "https://dingn.com/id/feedback/",
     ja: "https://dingn.com/ja/feedback/",
     ko: "https://dingn.com/ko/feedback/",
+    ms: "https://dingn.com/ms/feedback/",
     "pt-BR": "https://dingn.com/pt/feedback/",
+    th: "https://dingn.com/th/feedback/",
+    "ur-PK": "https://dingn.com/ur/feedback/",
+    vi: "https://dingn.com/vi/feedback/",
     "zh-CN": "https://dingn.com/zh/feedback/",
+    "zh-TW": "https://dingn.com/zh-tw/feedback/",
     "x-default": "https://dingn.com/feedback/",
   });
   // Link previews show a large picture in the page's language.

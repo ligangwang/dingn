@@ -8,7 +8,17 @@ import {
   fulfill,
   inventory,
   createBillingHandler,
+  stripeLocale,
 } from "../scripts/billing.mjs";
+
+test("Checkout uses supported site languages and falls back to English", () => {
+  for (const lang of ["de", "fil", "fr", "ms", "th", "vi", "zh-TW"])
+    assert.equal(stripeLocale(lang), lang);
+  assert.equal(stripeLocale("hi"), "hi-IN");
+  assert.equal(stripeLocale("zh-CN"), "zh");
+  assert.equal(stripeLocale("ar"), "en");
+  assert.equal(stripeLocale("ur-PK"), "en");
+});
 const item = {
   id: "test-cape",
   game: "morrowglint",

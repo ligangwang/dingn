@@ -29,12 +29,22 @@ const packs = readPacks("locales");
 
 test("every pack is well formed and the language list matches the packs", () => {
   assert.deepEqual(packs.map((p) => p.lang).sort(), [
+    "ar",
+    "de",
     "es",
+    "fil",
+    "fr",
+    "hi",
     "id",
     "ja",
     "ko",
+    "ms",
     "pt-BR",
+    "th",
+    "ur-PK",
+    "vi",
     "zh-CN",
+    "zh-TW",
   ]);
   // The committed list is what build-locales writes from the packs.
   assert.equal(
@@ -58,32 +68,45 @@ test("a pack with problems says what to fix", () => {
       name: "",
       lang: "spanish",
       path: "es",
+      dir: "up",
       strings: { "Level {0}": "Nivel", Play: " " },
     },
     "bad.json",
   );
-  assert.equal(problems.length, 5, problems.join("\n"));
+  assert.equal(problems.length, 6, problems.join("\n"));
+  assert.match(problems.join("\n"), /dir must be "ltr" or "rtl"/);
   assert.match(problems.join("\n"), /placeholders differ: Level \{0\}/);
 });
 
 test("pages map between languages by their prefix", () => {
   assert.equal(localeFromPath("/es/casual/"), "es");
   assert.equal(localeFromPath("/pt/"), "pt-BR");
+  assert.equal(localeFromPath("/ur/casual/"), "ur-PK");
   assert.equal(localeFromPath("/zh"), "zh-CN");
+  assert.equal(localeFromPath("/zh-tw/casual/"), "zh-TW");
   assert.equal(localeFromPath("/casual/"), "en");
   assert.equal(localeFromPath("/estate/"), "en");
   assert.equal(stripLocale("/ja/play/gemsurge/"), "/play/gemsurge/");
   assert.equal(stripLocale("/ko"), "/");
   assert.equal(localePath("/es/casual/", "ko"), "/ko/casual/");
   assert.equal(localePath("/zh/", "en"), "/");
+  assert.equal(localePath("/zh-tw/casual/", "ar"), "/ar/casual/");
   assert.equal(localePath("https://x.com/", "es"), "https://x.com/");
 });
 
 test("a browser's languages pick the closest one dingn speaks", () => {
   assert.equal(matchLocale("pt-PT,pt;q=0.9,en;q=0.8"), "pt-BR");
   assert.equal(matchLocale(["es-MX", "en"]), "es");
-  assert.equal(matchLocale("zh-TW"), "zh-CN");
-  assert.equal(matchLocale("fr-FR,de"), "en");
+  assert.equal(matchLocale(["ur", "en"]), "ur-PK");
+  assert.equal(matchLocale("zh-TW"), "zh-TW");
+  assert.equal(matchLocale("zh-Hant-HK"), "zh-TW");
+  assert.equal(matchLocale("zh-HK"), "zh-TW");
+  assert.equal(matchLocale("zh-Hans"), "zh-CN");
+  assert.equal(matchLocale("zh-SG"), "zh-CN");
+  assert.equal(matchLocale("tl-PH"), "fil");
+  assert.equal(matchLocale("ar-EG,en"), "ar");
+  assert.equal(matchLocale("fr-FR,de"), "fr");
+  assert.equal(matchLocale("pl-PL,nl"), "en");
   assert.equal(matchLocale(""), "en");
 });
 
