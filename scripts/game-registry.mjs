@@ -61,6 +61,22 @@ export const MAX_BADGES = 50;
 import { rules } from "./reward-plugin.mjs";
 const MAX_BADGE_TITLE = 60;
 
+function rewardTitle(raw, at, problems) {
+  for (const lang of ["en", "zh"]) {
+    if (!text(raw?.[lang], MAX_BADGE_TITLE))
+      problems.push(
+        `${at}.title.${lang} is required (up to ${MAX_BADGE_TITLE} characters)`,
+      );
+  }
+  return Object.fromEntries(
+    Object.entries(raw ?? {})
+      .filter(
+        ([lang, value]) => LANG.test(lang) && text(value, MAX_BADGE_TITLE),
+      )
+      .map(([lang, value]) => [lang, value.trim()]),
+  );
+}
+
 /** Checks a game.json `badges` list. Adds what is wrong to `problems`. */
 export function validateBadges(raw, problems) {
   if (raw == null) return [];
@@ -99,17 +115,12 @@ export function validateBadges(raw, problems) {
       problems.push(`${at}.icon must be one of ${BADGE_ICONS.join(", ")}`);
     const coins = rules().coins.TIER_COINS[badge.tier] ?? 0;
     total += coins;
-    for (const lang of ["en", "zh"])
-      if (!text(badge.title?.[lang], MAX_BADGE_TITLE))
-        problems.push(
-          `${at}.title.${lang} is required (up to ${MAX_BADGE_TITLE} characters)`,
-        );
     return {
       id: badge.id,
       tier: badge.tier,
       ...(hasLevel ? { level: badge.level } : { icon: badge.icon }),
       coins,
-      title: { en: badge.title?.en?.trim(), zh: badge.title?.zh?.trim() },
+      title: rewardTitle(badge.title, at, problems),
     };
   });
   const { MAX_GAME_COINS, TIER_COINS } = rules().coins;
@@ -156,16 +167,11 @@ export function validateShop(raw, problems) {
     if (item.requires != null && !seen.has(item.requires))
       problems.push(`${at}.requires must name an item listed before it`);
     seen.add(item.id);
-    for (const lang of ["en", "zh"])
-      if (!text(item.title?.[lang], MAX_BADGE_TITLE))
-        problems.push(
-          `${at}.title.${lang} is required (up to ${MAX_BADGE_TITLE} characters)`,
-        );
     return {
       id: item.id,
       price: item.price,
       ...(item.requires != null ? { requires: item.requires } : {}),
-      title: { en: item.title?.en?.trim(), zh: item.title?.zh?.trim() },
+      title: rewardTitle(item.title, at, problems),
     };
   });
 }

@@ -53,6 +53,26 @@ function call(pathname, method = "GET", headers = {}) {
   });
 }
 
+test("published versions retain localized badge and upgrade titles", () => {
+  const title = {
+    en: "Extra moves",
+    zh: "额外步数",
+    "zh-TW": "額外步數",
+    ar: " حركات إضافية ",
+  };
+  const version = "1.0.0";
+  const parsed = registry.validateManifest(
+    manifest(version, {
+      badges: [{ id: "first-win", tier: "bronze", icon: "star", title }],
+      shop: [{ id: "extra-moves", price: 10, title }],
+    }),
+  );
+  const record = registry.addVersion(null, parsed, { listed: true });
+  const expected = { ...title, ar: title.ar.trim() };
+  assert.deepEqual(record.versions[version].badges[0].title, expected);
+  assert.deepEqual(record.versions[version].shop[0].title, expected);
+});
+
 test("game.json is checked before anything is published", () => {
   assert.equal(
     registry.validateManifest(manifest("1.0.0")).entry,
