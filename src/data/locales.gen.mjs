@@ -50,6 +50,12 @@ export const LOCALES = [
     "og": "pt_BR"
   },
   {
+    "lang": "vi",
+    "name": "Tiếng Việt",
+    "path": "/vi",
+    "og": "vi_VN"
+  },
+  {
     "lang": "zh-CN",
     "name": "简体中文",
     "path": "/zh",
