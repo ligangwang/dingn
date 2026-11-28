@@ -1,4 +1,10 @@
-export type LocaleInfo = { lang: string; name: string; path: string; og: string };
+export type LocaleInfo = {
+  lang: string;
+  name: string;
+  path: string;
+  og: string;
+  dir?: "ltr" | "rtl";
+};
 /** A language code: "en" or a pack's lang such as "zh-CN" or "es". */
 export type Locale = string;
 export type CompiledPack = {

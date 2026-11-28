@@ -14,6 +14,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import https from "node:https";
 import path from "node:path";
+import { stripLocale } from "./i18n.mjs";
 
 export const ID = /^[a-z][a-z0-9]{1,30}$/;
 export const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
@@ -705,7 +706,7 @@ export function fromEmbeddedPlayer(headers, id) {
     return (
       !!host &&
       from.host.toLowerCase() === host &&
-      new RegExp(`^/(?:[a-z]{2,3}/)?embed/${id}/$`).test(from.pathname)
+      stripLocale(from.pathname) === `/embed/${id}/`
     );
   } catch {
     return false;

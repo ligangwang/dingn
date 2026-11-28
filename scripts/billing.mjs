@@ -43,18 +43,21 @@ async function productionServices() {
   })();
   return services;
 }
-// Only release-ready, non-consumable items explicitly enabled in source can sell.
+const checkoutLocales = new Set([
+  "de", "es", "fil", "fr", "id", "ja", "ko", "ms", "pt-BR", "th", "vi", "zh-TW",
+]);
+
 /**
- * Stripe Checkout's language for a dingn language: Stripe says "zh" for
- * Simplified Chinese and knows the rest by the same codes; anything else
- * gets English. Prices stay in US dollars in every language.
+ * Stripe Checkout's language for a dingn language. Use English for languages
+ * Checkout doesn't support. Prices stay in US dollars in every language.
  */
-export const stripeLocale = (locale) =>
-  locale === "zh-CN"
-    ? "zh"
-    : ["es", "pt-BR", "id", "ja", "ko"].includes(locale)
-      ? locale
-      : "en";
+export function stripeLocale(locale) {
+  if (locale === "zh-CN") return "zh";
+  if (locale === "hi") return "hi-IN";
+  return checkoutLocales.has(locale) ? locale : "en";
+}
+
+// Only release-ready, non-consumable items explicitly enabled in source can sell.
 export function releasedItems(items) {
   return items.filter(
     (i) =>

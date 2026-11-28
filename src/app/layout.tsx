@@ -1,5 +1,6 @@
 import { LocaleHtml } from "@/components/locale";
 import type { Metadata } from "next";
+import "@fontsource-variable/noto-sans-arabic";
 import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 import "./mind-arcade.css";

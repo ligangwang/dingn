@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Language packs. Every language other than English (dingn's own language,
 // at the original URLs) is one file in locales/: its name, its HTML language
-// code, the URL prefix its pages live under, and its text:
+// code, the URL prefix its pages live under, and its text. Right-to-left
+// packs also set "dir": "rtl".
 //
 //   { "name": "Español", "lang": "es", "path": "/es",
 //     "strings": { "<English text>": "<translation>", … } }
@@ -19,7 +20,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Open Graph locale codes for languages whose region isn't the language code. */
-const OG = { ja: "ja_JP", ko: "ko_KR", es: "es_ES", id: "id_ID", en: "en_US" };
+const OG = {
+  ar: "ar_SA",
+  de: "de_DE",
+  en: "en_US",
+  es: "es_ES",
+  fil: "tl_PH",
+  fr: "fr_FR",
+  hi: "hi_IN",
+  id: "id_ID",
+  ja: "ja_JP",
+  ko: "ko_KR",
+  ms: "ms_MY",
+  th: "th_TH",
+  vi: "vi_VN",
+};
 export const ogLocale = (lang) => OG[lang] ?? lang.replace("-", "_");
 
 /** Problems with a pack, as messages (none for a good pack). */
@@ -27,10 +42,18 @@ export function checkPack(pack, file = "pack") {
   const problems = [];
   const at = (m) => problems.push(`${file}: ${m}`);
   if (typeof pack?.name !== "string" || !pack.name) at("needs a name");
-  if (typeof pack?.lang !== "string" || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(pack.lang))
+  if (
+    typeof pack?.lang !== "string" ||
+    !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(pack.lang)
+  )
     at('needs a lang such as "es" or "pt-BR"');
-  if (typeof pack?.path !== "string" || !/^\/[a-z]{2,3}$/.test(pack.path))
-    at('needs a path such as "/es"');
+  if (
+    typeof pack?.path !== "string" ||
+    !/^\/[a-z]{2,3}(-[a-z]{2})?$/.test(pack.path)
+  )
+    at('needs a path such as "/es" or "/zh-tw"');
+  if (pack?.dir !== undefined && pack.dir !== "ltr" && pack.dir !== "rtl")
+    at('dir must be "ltr" or "rtl"');
   if (!pack?.strings || typeof pack.strings !== "object") at("needs strings");
   else
     for (const [key, value] of Object.entries(pack.strings)) {
@@ -53,11 +76,13 @@ export function readPacks(dir) {
       const pack = JSON.parse(readFileSync(path.join(dir, f), "utf8"));
       const problems = checkPack(pack, f);
       if (problems.length) throw new Error(problems.join("\n"));
-      if (f !== `${pack.lang}.json`) throw new Error(`${f}: name it ${pack.lang}.json`);
+      if (f !== `${pack.lang}.json`)
+        throw new Error(`${f}: name it ${pack.lang}.json`);
       return pack;
     });
   const paths = packs.map((p) => p.path);
-  if (new Set(paths).size !== paths.length) throw new Error("two packs share a path");
+  if (new Set(paths).size !== paths.length)
+    throw new Error("two packs share a path");
   return packs;
 }
 
@@ -70,6 +95,7 @@ export function localeList(packs) {
       name: p.name,
       path: p.path,
       og: ogLocale(p.lang),
+      ...(p.dir ? { dir: p.dir } : {}),
     })),
   ];
 }
@@ -88,11 +114,16 @@ export function buildLocales(repo) {
   const out = path.join(repo, "public", "locales");
   mkdirSync(out, { recursive: true });
   for (const pack of packs)
-    writeFileSync(path.join(out, `${pack.lang}.json`), JSON.stringify(pack.strings));
+    writeFileSync(
+      path.join(out, `${pack.lang}.json`),
+      JSON.stringify(pack.strings),
+    );
   return packs;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const packs = buildLocales(path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
+  const packs = buildLocales(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), ".."),
+  );
   console.log(`languages: en, ${packs.map((p) => p.lang).join(", ")}`);
 }

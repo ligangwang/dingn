@@ -39,7 +39,7 @@ export function localePath(path, locale) {
 /**
  * The language a visitor wants, from a browser language list such as
  * navigator.languages or an Accept-Language header ("pt-BR,pt;q=0.9,en"):
- * an exact match first, then the same base language ("pt" for "pt-BR").
+ * an exact match first, then script and regional aliases, then the base language.
  * English when none matches.
  */
 export function matchLocale(wanted) {
@@ -47,9 +47,12 @@ export function matchLocale(wanted) {
     .map((w) => String(w).split(";")[0].trim())
     .filter(Boolean);
   for (const w of list) {
-    const exact = LOCALES.find((l) => l.lang.toLowerCase() === w.toLowerCase());
+    const tag = w.toLowerCase();
+    const exact = LOCALES.find((l) => l.lang.toLowerCase() === tag);
     if (exact) return exact.lang;
-    const base = w.toLowerCase().split("-")[0];
+    if (/^zh-(hant|hk|mo|tw)(-|$)/.test(tag)) return "zh-TW";
+    const [language] = tag.split("-");
+    const base = language === "tl" ? "fil" : language;
     const same = LOCALES.find((l) => l.lang.toLowerCase().split("-")[0] === base);
     if (same) return same.lang;
   }

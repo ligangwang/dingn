@@ -13,9 +13,8 @@
 // comes from the saved, checked challenge and the game's own title, never
 // from the address. The card is an SVG put together here and turned into a
 // PNG by resvg. Text is drawn with the fonts the server has: Open Sans
-// (public/fonts) for Latin text, and the system's fonts for Chinese,
-// Japanese and Korean (the image installs Noto Sans CJK, see the
-// Dockerfile). If the picture can't be drawn, the request goes to the
+// (public/fonts) for Latin text, and system Noto fonts for other scripts
+// (see the Dockerfile). If the picture can't be drawn, the request goes to the
 // game's cover instead, so a preview always has one.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -92,7 +91,8 @@ export function fit(text, width, max, min) {
 
 const INK = "#151923";
 const LIME = "#D5FF58";
-const FONTS = "Open Sans, Noto Sans CJK SC, Noto Sans CJK JP, sans-serif";
+const FONTS =
+  "Open Sans, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, Noto Sans CJK SC, Noto Sans CJK JP, sans-serif";
 
 /**
  * A challenge's card as SVG. `challenge` is findChallenge()'s (its score is

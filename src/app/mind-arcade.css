@@ -12,6 +12,11 @@
   --danger: #ff6b7a;
   --font-display: "Space Grotesk Variable", "Open Sans", Arial, sans-serif;
 }
+html[dir="rtl"] {
+  --font-display:
+    "Space Grotesk Variable", "Open Sans", "Noto Sans Arabic Variable", Arial,
+    sans-serif;
+}
 body {
   background:
     radial-gradient(ellipse at 90% 5%, #30244080, transparent 42%),
@@ -416,7 +421,7 @@ select {
 }
 .round-option {
   padding: 18px;
-  text-align: left;
+  text-align: start;
   background: #292f43;
   color: #f3f4f8;
   border: 1px solid #59627a;
@@ -620,7 +625,7 @@ nav > a,
   background: var(--danger);
 }
 .hud-score {
-  text-align: right;
+  text-align: end;
 }
 .score-value {
   display: block;
@@ -944,7 +949,7 @@ nav .coin-count.bump .coin {
 /* The wallet that opens from the coin count. */
 .wallet-panel {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 8px);
   z-index: 50;
   width: min(320px, calc(100vw - 24px));
@@ -954,7 +959,7 @@ nav .coin-count.bump .coin {
   color: #fff;
   border: 1px solid #ffffff1f;
   box-shadow: 0 16px 40px #0009;
-  text-align: left;
+  text-align: start;
   animation: badge-toast-in 0.25s ease-out;
 }
 @media (max-width: 480px) {
@@ -1003,7 +1008,7 @@ nav .coin-count.bump .coin {
   opacity: 0.8;
 }
 .wallet-summary h3 small {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   letter-spacing: 0;
   opacity: 0.8;
 }
@@ -1160,7 +1165,7 @@ nav .coin-count.bump .coin {
 }
 .leaderboard .name .board-avatar {
   flex: none;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .leaderboard .name a:not(.admin-link) {
   color: inherit;
@@ -1328,10 +1333,10 @@ nav .coin-count.bump .coin {
   opacity: 0;
   cursor: pointer;
 }
-html[lang="zh-CN"] body {
+html[lang|="zh"] body {
   font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
 }
-html[lang="zh-CN"] .eyebrow {
+html[lang|="zh"] .eyebrow {
   letter-spacing: 0.12em;
 }
 @media (max-width: 700px) {
@@ -1373,7 +1378,7 @@ html[lang="zh-CN"] .eyebrow {
   position: relative;
 }
 .combo-chip {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -1628,7 +1633,7 @@ html[lang="zh-CN"] .eyebrow {
   }
   .combo-chip {
     order: 3;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 }
 
@@ -1956,7 +1961,7 @@ a.profile-edit {
   background: transparent;
   color: #c3c8d6;
   font: 600 15px/1.2 var(--font-display);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     background 0.15s,
@@ -2397,7 +2402,7 @@ button.challenge-players:hover {
     column-gap: 8px;
   }
   .challenge-row-results {
-    padding-left: 16px;
+    padding-inline-start: 16px;
   }
 }
 /* A challenge card (challenge-card.tsx): its title, which opens the game,
@@ -2443,7 +2448,7 @@ button.challenge-players:hover {
 .challenge-title .challenge-name .avatar {
   position: relative;
   top: -0.08em;
-  margin-right: 0.3em;
+  margin-inline-end: 0.3em;
   vertical-align: middle;
   font-family: var(--font-body, inherit);
   letter-spacing: 0;

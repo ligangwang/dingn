@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LOCALES } from "../scripts/i18n.mjs";
 import {
   categoryPageHtml,
   embedPageHtml,
@@ -117,19 +118,13 @@ test("the sitemap lists every indexable game in every language", () => {
     game(),
     game({ id: "hidden", status: "unlisted" }),
   ]);
-  assert.match(out, /<loc>https:\/\/dingn.com\/play\/crowdrush\/<\/loc>/);
-  assert.match(out, /<loc>https:\/\/dingn.com\/zh\/play\/crowdrush\/<\/loc>/);
   // One entry per language pack, each listing all of them.
-  for (const prefix of ["es", "pt", "id", "ja", "ko"])
-    assert.match(
-      out,
-      new RegExp(`<loc>https://dingn.com/${prefix}/play/crowdrush/</loc>`),
-    );
-  assert.equal(out.match(/<loc>[^<]*crowdrush/g).length, 7);
-  assert.match(
-    out,
-    /hreflang="pt-BR" href="https:\/\/dingn.com\/pt\/play\/crowdrush\/"/,
-  );
+  for (const { lang, path } of LOCALES) {
+    const url = `https://dingn.com${path}/play/crowdrush/`;
+    assert.ok(out.includes(`<loc>${url}</loc>`), lang);
+    assert.ok(out.includes(`hreflang="${lang}" href="${url}"`), lang);
+  }
+  assert.equal(out.match(/<loc>[^<]*crowdrush/g).length, LOCALES.length);
   assert.match(out, /<lastmod>2026-11-09T00:00:00.000Z<\/lastmod>/);
   assert.doesNotMatch(out, /hidden/);
   assert.ok(out.endsWith("</urlset>"));

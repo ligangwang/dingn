@@ -315,6 +315,7 @@ test("only dingn's embedded player of a game lets other sites frame it", () => {
     registry.fromEmbeddedPlayer({ host, referer }, id);
   assert.equal(from("https://dingn.com/embed/hello/"), true);
   assert.equal(from("https://dingn.com/zh/embed/hello/?c=Xq3v9TzK1bWm"), true);
+  assert.equal(from("https://dingn.com/zh-tw/embed/hello/"), true);
   assert.equal(
     registry.fromEmbeddedPlayer(
       {
@@ -332,6 +333,7 @@ test("only dingn's embedded player of a game lets other sites frame it", () => {
     "https://dingn.com.evil.example/embed/hello/",
     // dingn's other pages, and another game's player.
     "https://dingn.com/play/hello/",
+    "https://dingn.com/xxx/embed/hello/",
     "https://dingn.com/embed/other/",
     "https://dingn.com/embed/hello/extra/",
     "https://dingn.com/",
