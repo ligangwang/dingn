@@ -8,7 +8,15 @@
     "ja": "マイゲーム",
     "ko": "내 게임",
     "pt-BR": "Meu jogo",
-    "zh": "我的游戏"
+    "zh": "我的游戏",
+    "de": "Mein Spiel",
+    "fil": "Aking Laro",
+    "fr": "Mon jeu",
+    "hi": "मेरा गेम",
+    "ms": "Permainan Saya",
+    "th": "เกมของฉัน",
+    "vi": "Trò chơi của tôi",
+    "zh-TW": "我的遊戲"
   },
   "description": {
     "en": "Tap for five seconds and earn one point per tap.",
@@ -17,9 +25,33 @@
     "ja": "5秒間タップして、1回につき1点を獲得しましょう。",
     "ko": "5초 동안 탭하고 탭할 때마다 1점을 얻으세요.",
     "pt-BR": "Toque por cinco segundos e ganhe um ponto por toque.",
-    "zh": "在五秒内点击，每次点击得一分。"
+    "zh": "在五秒内点击，每次点击得一分。",
+    "de": "Tippe fünf Sekunden lang und erhalte einen Punkt pro Tipp.",
+    "fil": "Mag-tap sa loob ng limang segundo at makakuha ng isang puntos sa bawat tap.",
+    "fr": "Touche pendant cinq secondes et gagne un point par touche.",
+    "hi": "पाँच सेकंड तक टैप करें और हर टैप पर एक अंक पाएँ।",
+    "ms": "Ketik selama lima saat dan dapatkan satu mata bagi setiap ketikan.",
+    "th": "แตะเป็นเวลาห้าวินาทีและรับหนึ่งคะแนนต่อการแตะหนึ่งครั้ง",
+    "vi": "Chạm trong năm giây và nhận một điểm cho mỗi lần chạm.",
+    "zh-TW": "在五秒內點擊，每次點擊得一分。"
   },
-  "languages": ["en", "es", "id", "ja", "ko", "pt-BR", "zh-CN"],
+  "languages": [
+    "en",
+    "de",
+    "es",
+    "fil",
+    "fr",
+    "hi",
+    "id",
+    "ja",
+    "ko",
+    "ms",
+    "pt-BR",
+    "th",
+    "vi",
+    "zh-CN",
+    "zh-TW"
+  ],
   "entry": "index.html",
   "category": "casual",
   "cover": "cover.png"

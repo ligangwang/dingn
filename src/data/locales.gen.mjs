@@ -8,10 +8,34 @@ export const LOCALES = [
     "og": "en_US"
   },
   {
+    "lang": "de",
+    "name": "Deutsch",
+    "path": "/de",
+    "og": "de_DE"
+  },
+  {
     "lang": "es",
     "name": "Español",
     "path": "/es",
     "og": "es_ES"
+  },
+  {
+    "lang": "fil",
+    "name": "Filipino",
+    "path": "/fil",
+    "og": "tl_PH"
+  },
+  {
+    "lang": "fr",
+    "name": "Français",
+    "path": "/fr",
+    "og": "fr_FR"
+  },
+  {
+    "lang": "hi",
+    "name": "हिन्दी",
+    "path": "/hi",
+    "og": "hi_IN"
   },
   {
     "lang": "id",
@@ -32,15 +56,39 @@ export const LOCALES = [
     "og": "ko_KR"
   },
   {
+    "lang": "ms",
+    "name": "Bahasa Melayu",
+    "path": "/ms",
+    "og": "ms_MY"
+  },
+  {
     "lang": "pt-BR",
     "name": "Português (Brasil)",
     "path": "/pt",
     "og": "pt_BR"
   },
   {
+    "lang": "th",
+    "name": "ภาษาไทย",
+    "path": "/th",
+    "og": "th_TH"
+  },
+  {
+    "lang": "vi",
+    "name": "Tiếng Việt",
+    "path": "/vi",
+    "og": "vi_VN"
+  },
+  {
     "lang": "zh-CN",
     "name": "简体中文",
     "path": "/zh",
     "og": "zh_CN"
+  },
+  {
+    "lang": "zh-TW",
+    "name": "繁體中文",
+    "path": "/tw",
+    "og": "zh_TW"
   }
 ];

@@ -47,12 +47,25 @@ async function productionServices() {
 /**
  * Stripe Checkout's language for a dingn language: Stripe says "zh" for
  * Simplified Chinese and knows the rest by the same codes; anything else
- * gets English. Prices stay in US dollars in every language.
+ * (Hindi, which Stripe Checkout has no text for) gets English. Prices stay in US dollars in every language.
  */
 export const stripeLocale = (locale) =>
   locale === "zh-CN"
     ? "zh"
-    : ["es", "pt-BR", "id", "ja", "ko"].includes(locale)
+    : [
+          "es",
+          "pt-BR",
+          "id",
+          "ja",
+          "ko",
+          "zh-TW",
+          "th",
+          "ms",
+          "fil",
+          "vi",
+          "de",
+          "fr",
+        ].includes(locale)
       ? locale
       : "en";
 export function releasedItems(items) {
