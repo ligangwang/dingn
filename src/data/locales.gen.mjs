@@ -68,6 +68,12 @@ export const LOCALES = [
     "og": "pt_BR"
   },
   {
+    "lang": "th",
+    "name": "ภาษาไทย",
+    "path": "/th",
+    "og": "th_TH"
+  },
+  {
     "lang": "vi",
     "name": "Tiếng Việt",
     "path": "/vi",
