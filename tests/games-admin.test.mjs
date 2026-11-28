@@ -1,6 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -93,6 +93,76 @@ test("admin changes: release, rollback, beta and catalog listing", () => {
       /unknown-version|invalid-request/,
     );
   assert.throws(() => admin.applyChange(null, { action: "list" }), /not-found/);
+});
+
+test("a managed game's approval retires old builds and keeps rollback and review files", async () => {
+  const approved = (reviewedAt) => ({ reviewedAt });
+  const versions = {
+    "1.0.0": approved("2026-11-20"),
+    "1.1.0": {},
+    "1.2.0": { rejectReason: "Sent back" },
+    "1.3.0": approved("2026-11-24"),
+    "1.4.0": approved("2026-11-23"),
+    "1.5.0": approved("2026-11-25"),
+    "1.6.0": {},
+    "1.7.0": {},
+  };
+  await registry.updateRecord("memory", () => ({
+    id: "memory",
+    owner: "developer",
+    live: "1.4.0",
+    beta: "1.6.0",
+    versions,
+  }));
+  const root = path.join(dir, "games", "memory");
+  for (const version of Object.keys(versions)) {
+    const folder = path.join(root, version);
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, "index.html"), "");
+  }
+  const release = (version) =>
+    call("/api/admin/games/update", {
+      id: "memory",
+      action: "set-live",
+      version,
+    });
+  const result = await release("1.6.0");
+  assert.equal(result.status, 200);
+  assert.equal(result.body.game.live, "1.6.0");
+  const kept = ["1.1.0", "1.3.0", "1.5.0", "1.6.0", "1.7.0"];
+  const record = await registry.getRecord("memory");
+  assert.deepEqual(Object.keys(record.versions).sort(), kept);
+  assert.deepEqual(record.pruned, ["1.0.0", "1.2.0", "1.4.0"]);
+  assert.deepEqual(record.pendingPrunedFiles, []);
+  assert.deepEqual((await readdir(root)).sort(), kept);
+  assert.equal((await release("1.3.0")).body.game.live, "1.3.0");
+  assert.deepEqual((await readdir(root)).sort(), kept);
+});
+
+test("a later approval retries only the files still queued for deletion", async () => {
+  const { cleanRetiredGameFiles } =
+    await import("../scripts/prune-game-versions.mjs");
+  const record = {
+    id: "tidehop",
+    versions: { "1.3.0": { reviewedAt: "2026-11-27" } },
+    pruned: ["1.0.0", "1.1.0", "1.2.0"],
+    pendingPrunedFiles: ["1.1.0", "1.2.0"],
+  };
+  await registry.updateRecord("tidehop", () => record);
+  await cleanRetiredGameFiles(record, async (_id, version) => {
+    if (version === "1.1.0") throw new Error("storage temporarily unavailable");
+  });
+  const remaining = await registry.getRecord("tidehop");
+  assert.deepEqual(remaining.pendingPrunedFiles, ["1.1.0"]);
+  const retried = [];
+  await cleanRetiredGameFiles(remaining, async (id, version) => {
+    retried.push([id, version]);
+  });
+  assert.deepEqual(retried, [["tidehop", "1.1.0"]]);
+  assert.deepEqual(
+    (await registry.getRecord("tidehop")).pendingPrunedFiles,
+    [],
+  );
 });
 
 test("only admins, from the website, can see and change games", async () => {

@@ -261,6 +261,14 @@ live version, the beta and any newer upload still waiting for review. Links
 that pin a deleted version stop working, there is no rollback to one, and
 its number can never be published again (`pruned` on the record).
 
+When dingn approves a new Chroma Loop, Crowd Rush, Gem Surge, Memory, Rubik’s
+Cube, Tidehop, or Tile Zen release, it keeps the live build, the two most
+recently approved rollback builds, any builds awaiting review, and any
+separately selected beta. Older versions become unavailable by version URL,
+and their files are deleted. A later approval retries any unfinished file
+deletions. The manual workflow above still supports targeted removal of old
+versions for incidents.
+
 ### Play counts
 
 The player page counts a play each time a game opens

@@ -23,6 +23,10 @@ import {
 } from "./game-registry.mjs";
 import { closeReport, openReports } from "./game-reports.mjs";
 import { allPlays } from "./game-stats.mjs";
+import {
+  cleanRetiredGameFiles,
+  retainGameReleases,
+} from "./prune-game-versions.mjs";
 import { readSettings, updateSettings } from "./site-settings.mjs";
 import {
   adminKeyClaims,
@@ -358,7 +362,10 @@ export function applyChange(
         (next.status ?? "unlisted") === "unlisted"
       )
         next.status = "listed";
-      return next;
+      return action === "set-live" &&
+        isPreview(record, record.versions[version])
+        ? retainGameReleases(next, now)
+        : next;
     }
     case "reject": {
       // Sends a developer's upload back with what to change.
@@ -622,6 +629,10 @@ export async function handleAdminGames(
     // And one on the home page.
     if (body.action === "feature-home") await unpinOthersFromHome(updated);
     clearRegistryCache();
+    if (body.action === "set-live")
+      await cleanRetiredGameFiles(updated).catch((error) =>
+        console.error("game release cleanup", updated.id, error),
+      );
     console.log(
       "games admin",
       body.id,
