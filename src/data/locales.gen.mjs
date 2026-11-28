@@ -20,6 +20,12 @@ export const LOCALES = [
     "og": "tl_PH"
   },
   {
+    "lang": "fr",
+    "name": "Français",
+    "path": "/fr",
+    "og": "fr_FR"
+  },
+  {
     "lang": "id",
     "name": "Bahasa Indonesia",
     "path": "/id",
