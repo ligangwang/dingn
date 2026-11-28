@@ -62,6 +62,59 @@ test("every pack has all the text the Chinese one has", () => {
   }
 });
 
+test("reviewed packs preserve opt-out URLs and copyable SDK values", () => {
+  const reviewed = [
+    "ar",
+    "de",
+    "fil",
+    "fr",
+    "hi",
+    "ms",
+    "th",
+    "ur-PK",
+    "vi",
+    "zh-TW",
+  ];
+  const wording = [
+    ["dingn uses Google Analytics", ["Google Analytics", "dingn.com/opt-out"]],
+    [
+      "Sells an upgrade listed",
+      [
+        "shop",
+        "power-1",
+        "spend()",
+        "cancelled",
+        "not_enough_coins",
+        "requires",
+        "signed_out",
+      ],
+    ],
+    [
+      "category is casual",
+      ["category", "casual", "memory", "puzzle", "adventure", "cover", "16:10"],
+    ],
+    ["game.json needs a cover", ['"cover"', '"cover.jpg"']],
+    ["Your server must allow other origins", ["CORS", "server.cors", "true"]],
+    ["Keys let a script", ["Authorization: Bearer"]],
+    [
+      "Asks, without posting anything",
+      ["{ mode, seed, score, unit }", "null", "challengeLink()"],
+    ],
+  ];
+  for (const lang of reviewed) {
+    const { strings } = packs.find((pack) => pack.lang === lang);
+    for (const [prefix, literals] of wording) {
+      const source = Object.keys(strings).find((key) => key.startsWith(prefix));
+      assert.ok(source, `${lang} is missing ${prefix}`);
+      for (const literal of literals)
+        assert.ok(
+          strings[source].includes(literal),
+          `${lang} changed ${literal}`,
+        );
+    }
+  }
+});
+
 test("a pack with problems says what to fix", () => {
   const problems = checkPack(
     {
