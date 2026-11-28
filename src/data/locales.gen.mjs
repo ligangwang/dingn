@@ -32,6 +32,12 @@ export const LOCALES = [
     "og": "fr_FR"
   },
   {
+    "lang": "hi",
+    "name": "हिन्दी",
+    "path": "/hi",
+    "og": "hi_IN"
+  },
+  {
     "lang": "id",
     "name": "Bahasa Indonesia",
     "path": "/id",
