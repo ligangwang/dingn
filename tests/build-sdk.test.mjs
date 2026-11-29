@@ -5,7 +5,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { crc32 } from "node:zlib";
-import { buildSdk, zip } from "../scripts/build-sdk.mjs";
+import { buildSdk, buildSharedEngines, zip } from "../scripts/build-sdk.mjs";
+import { ENGINE_RELEASES, engineUrl } from "../scripts/game-engines.mjs";
 import { LOCALES } from "../src/data/locales.gen.mjs";
 import { copy } from "../packages/game-sdk/starter/copy.mjs";
 
@@ -40,6 +41,31 @@ test("zip() writes an archive that reads back unchanged", () => {
   assert.deepEqual(unzip(zip(files)), files);
   // The same input always gives the same bytes, so builds are repeatable.
   assert.deepEqual(zip(files), zip(files));
+});
+
+test("the website copies exact, versioned engine releases and licenses", async () => {
+  const out = await mkdtemp(path.join(tmpdir(), "dingn-engines-"));
+  try {
+    buildSharedEngines(repo, out);
+    for (const { name, version, alias, entry, files } of ENGINE_RELEASES) {
+      assert.equal(
+        engineUrl(name, version),
+        `/sdk/engines/${name}/${version}/${entry}`,
+      );
+      for (const [file, upstream] of Object.entries(files)) {
+        assert.deepEqual(
+          await readFile(path.join(out, name, version, file)),
+          await readFile(path.join(repo, "node_modules", alias, upstream)),
+        );
+      }
+    }
+    assert.throws(
+      () => engineUrl("three", "latest"),
+      /Unknown dingn engine version/,
+    );
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
 });
 
 test("the website serves the SDK, its types and the starter game", async () => {

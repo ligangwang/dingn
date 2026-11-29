@@ -12,7 +12,7 @@ COPY src ./src
 COPY public ./public
 COPY packages/game-sdk ./packages/game-sdk
 COPY locales ./locales
-COPY scripts/build-sdk.mjs scripts/build-locales.mjs scripts/zip.mjs ./scripts/
+COPY scripts/build-sdk.mjs scripts/game-engines.mjs scripts/build-locales.mjs scripts/zip.mjs ./scripts/
 RUN npm run build
 
 FROM node:24-alpine AS runtime
