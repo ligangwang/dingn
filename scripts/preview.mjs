@@ -422,7 +422,12 @@ http
       // Games load the SDK from their own sandboxed (opaque) origin and from
       // developers' computers, so it must be readable from any origin.
       res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Cache-Control", "public, max-age=3600");
+      if (pathname.startsWith("/sdk/engines/")) {
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else {
+        res.setHeader("Cache-Control", "public, max-age=3600");
+      }
     } else if (
       pathname.startsWith("/_next/static/") &&
       res.statusCode !== 404

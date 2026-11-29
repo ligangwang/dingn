@@ -19,6 +19,7 @@
 !scripts/api.mjs
 !scripts/billing.mjs
 !scripts/build-sdk.mjs
+!scripts/game-engines.mjs
 !scripts/share-card.mjs
 !scripts/build-locales.mjs
 !scripts/challenges.mjs

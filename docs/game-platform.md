@@ -133,6 +133,18 @@ npm run build
 npm run preview -- --local-games               # http://127.0.0.1:3001/play/hello/
 ```
 
+## Shared game engines
+
+Hosted ESM games can import a pinned release from
+`/sdk/engines/<engine>/<version>/`. The entry points are
+`/sdk/engines/three/0.187.0/three.module.js` and
+`/sdk/engines/rapier/0.21.0/rapier.js`. The files allow cross-origin
+module requests from sandboxed games and are cached as immutable.
+
+Add new releases to `scripts/game-engines.mjs` with a new exact npm alias.
+Keep previous releases available for the games pinned to them. Deploy the
+website before publishing a game that depends on a new engine release.
+
 ## Outside developers
 
 `developer.dingn.com` and `dev.dingn.com` redirect to these pages

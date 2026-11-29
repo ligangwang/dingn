@@ -6,6 +6,7 @@
 // v1 is the protocol version. Changes to it must stay backward compatible,
 // because games load it from this address (see packages/game-sdk/README.md).
 import {
+  copyFileSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -15,6 +16,7 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { zip } from "./zip.mjs";
+import { ENGINE_RELEASES } from "./game-engines.mjs";
 
 export { zip };
 
@@ -41,7 +43,33 @@ export function buildSdk(repo, out = path.join(repo, "public", "sdk", "v1")) {
   return out;
 }
 
+export function buildSharedEngines(
+  repo,
+  out = path.join(repo, "public", "sdk", "engines"),
+) {
+  for (const { name, version, alias, files } of ENGINE_RELEASES) {
+    const source = path.join(repo, "node_modules", alias);
+    const installed = JSON.parse(
+      readFileSync(path.join(source, "package.json"), "utf8"),
+    );
+    if (installed.version !== version) {
+      throw new Error(
+        `Expected ${alias} at ${version}, found ${installed.version}`,
+      );
+    }
+    const target = path.join(out, name, version);
+    mkdirSync(target, { recursive: true });
+    for (const [file, upstream] of Object.entries(files)) {
+      copyFileSync(path.join(source, upstream), path.join(target, file));
+    }
+  }
+  return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   console.log(`Game SDK written to ${path.relative(repo, buildSdk(repo))}/`);
+  console.log(
+    `Shared engines written to ${path.relative(repo, buildSharedEngines(repo))}/`,
+  );
 }

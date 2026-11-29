@@ -42,6 +42,9 @@
     "jsdom": "^30.0.1",
     "kingdom": "https://github.com/ligangwang/kingdom/releases/download/v0.3.0/kingdom-0.3.0.tgz",
     "prettier": "^3.9.6",
+    "rapier-0-21-0": "npm:@dimforge/rapier3d-compat@0.21.0",
+    "three": "0.187.0",
+    "three-0-187-0": "npm:three@0.187.0",
     "tsx": "^4",
     "typescript": "^5",
     "vitest": "^5.0.0"
