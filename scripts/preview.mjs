@@ -27,7 +27,7 @@ import {
 } from "./developer-games.mjs";
 import { handleGameReports, reportRoutes } from "./game-reports.mjs";
 import { handleGamePlays, startFlushing, statsRoutes } from "./game-stats.mjs";
-import { handleWorld, worldRoutes } from "./world-releases.ts";
+import { handleWorld, worldRoutes } from "./world-releases.mts";
 import { handleRewards, rewardRoutes } from "./rewards.mjs";
 import { handleKingdom, kingdomRoutes } from "./kingdom.mjs";
 import {
