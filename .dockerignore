@@ -39,6 +39,7 @@
 !scripts/prune-game-versions.mjs
 !scripts/referrals.mjs
 !scripts/reward-plugin.mjs
+!scripts/world-releases.mts
 !scripts/reward-releases.mjs
 !scripts/reward-systems.mjs
 !scripts/rewards.mjs
