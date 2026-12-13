@@ -225,7 +225,7 @@ export function finishUpload(
 }
 
 let storagePromise;
-async function storageBucket() {
+export async function storageBucket() {
   storagePromise ??= (async () => {
     const { initializeApp, getApps } = await import("firebase-admin/app");
     const { getStorage } = await import("firebase-admin/storage");

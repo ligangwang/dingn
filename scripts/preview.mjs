@@ -27,6 +27,7 @@ import {
 } from "./developer-games.mjs";
 import { handleGameReports, reportRoutes } from "./game-reports.mjs";
 import { handleGamePlays, startFlushing, statsRoutes } from "./game-stats.mjs";
+import { handleWorld, worldRoutes } from "./world-releases.ts";
 import { handleRewards, rewardRoutes } from "./rewards.mjs";
 import { handleKingdom, kingdomRoutes } from "./kingdom.mjs";
 import {
@@ -190,6 +191,10 @@ http
         Location: `/rewards/kingdom/live/assets/kingdom/${pathname.slice("/models/kingdom/".length)}`,
       });
       res.end();
+      return;
+    }
+    if (worldRoutes.includes(pathname)) {
+      void handleWorld(req, res, pathname);
       return;
     }
     if (rewardReleaseRoutes.includes(pathname)) {

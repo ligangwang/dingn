@@ -161,6 +161,24 @@ runs a game from any http(s) address, such as a developer's
 SDK calls through the same bridge, with a test player and storage that lasts
 until the page closes, and logs every call.
 
+### Dingn World releases
+
+Dingn World uses a separate asset registry. An authenticated developer posts
+the People v1 source, version, module and SHA-256 digest to
+`/api/world/upload` with an upload key. Only one private candidate per
+uploader is kept in `worldCandidates`. The JSON request limit is 64 KiB.
+
+An administrator posts the uploader ID, module, version and digest to
+`/api/admin/world/approve` with a review key. Approval checks the staged
+bytes, writes the immutable module to `world/people/<sha256>.js`, and advances
+`world/people/v1.json` using an object generation precondition. Repeating
+the same approval is safe. Republishing changed bytes or moving backwards
+fails. Publish a higher patch version to revert a change.
+
+The independent service on assets.dingn.com reads the public version index
+and checks each file against its digest. No game listing or website rebuild
+is needed to publish a new module.
+
 ### Signing up
 
 Anyone signed in with a verified email (a Google account, for example) can
