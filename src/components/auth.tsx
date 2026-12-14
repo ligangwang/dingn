@@ -23,6 +23,14 @@ export function SignIn() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (
+      ready &&
+      user &&
+      new URLSearchParams(window.location.search).get("world") === "1"
+    ) {
+      window.location.replace("https://assets.dingn.com/?signed-in=1");
+      return;
+    }
     if (ready && user)
       router.replace(
         safeDestination(

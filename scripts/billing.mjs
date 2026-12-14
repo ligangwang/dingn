@@ -1,3 +1,4 @@
+import { worldStore, fulfillWorld } from "./world-store.mts";
 import { randomUUID } from "node:crypto";
 import { isLocale, localePath } from "./i18n.mjs";
 import { readFile } from "node:fs/promises";
@@ -20,6 +21,7 @@ async function productionServices() {
       initializeApp({ projectId: "dingn-193716" }, "dingn-billing");
     return {
       db: getFirestore(app),
+      app,
       auth: getAuth(app),
       stripe: process.env.STRIPE_SECRET_KEY
         ? new Stripe(process.env.STRIPE_SECRET_KEY, {
@@ -44,7 +46,18 @@ async function productionServices() {
   return services;
 }
 const checkoutLocales = new Set([
-  "de", "es", "fil", "fr", "id", "ja", "ko", "ms", "pt-BR", "th", "vi", "zh-TW",
+  "de",
+  "es",
+  "fil",
+  "fr",
+  "id",
+  "ja",
+  "ko",
+  "ms",
+  "pt-BR",
+  "th",
+  "vi",
+  "zh-TW",
 ]);
 
 /**
@@ -361,15 +374,21 @@ export async function fulfill({ db, stripe }, event) {
     event.type,
   );
   const expired = event.type === "checkout.session.expired";
-  if (!paid && !revoke && !expired) return;
+  const failed = event.type === "checkout.session.async_payment_failed";
+  if (!paid && !revoke && !expired && !failed) return;
   let session, intent, metadata;
-  if (paid || expired) {
+  if (paid || expired || failed) {
     session = await stripe.checkout.sessions.retrieve(object.id, {
       expand: ["line_items"],
     });
     if (session.mode !== "payment") return;
     if (
-      expired ? session.status !== "expired" : session.payment_status !== "paid"
+      failed
+        ? session.metadata?.kind !== "world" ||
+          session.payment_status !== "unpaid"
+        : expired
+          ? session.status !== "expired"
+          : session.payment_status !== "paid"
     )
       return;
     metadata = session.metadata;
@@ -379,6 +398,8 @@ export async function fulfill({ db, stripe }, event) {
     metadata = intent.metadata;
   }
   if (!metadata?.orderId || !/^[a-f0-9-]{36}$/.test(metadata.orderId)) return;
+  if (metadata.kind === "world")
+    return fulfillWorld(db, metadata, { paid, revoke, session, intent });
   if (metadata.kind === "coins")
     return fulfillCoins(db, metadata, { paid, revoke, session, intent });
   const ref = db.doc(`shopOrders/${metadata.orderId}`);
@@ -428,8 +449,10 @@ export function createBillingHandler(getServices = productionServices) {
     res.setHeader("Content-Type", "application/json");
     res.setHeader("X-Content-Type-Options", "nosniff");
     try {
-      if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
       const path = new URL(req.url, "http://localhost").pathname;
+      if (path.startsWith("/api/billing/world/"))
+        return await worldStore(req, res, path, getServices);
+      if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
       if (path === "/api/billing/webhook") {
         const secret = process.env.STRIPE_WEBHOOK_SECRET;
         if (!secret) throw new ApiError(503, "shop-unavailable");
