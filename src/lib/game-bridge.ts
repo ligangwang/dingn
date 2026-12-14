@@ -3,6 +3,7 @@
 // Everything a game sends is untrusted: keys, sizes and methods are checked
 // here, and a game can only reach its own storage and progress.
 import type { Locale } from "./i18n";
+import { saveDriveVideo } from "./drive-video";
 import {
   MAX_SCORE,
   validChallenge,
@@ -244,6 +245,9 @@ async function answer(
         player: ctx.player,
         challenge: ctx.challenge ?? null,
       };
+    case "video.save":
+      await saveDriveVideo(ctx.gameId, request.params?.file);
+      return null;
     case "storage.get": {
       const k = key(request.params);
       return decode(ctx.storage?.getItem(storageKey(ctx.gameId, k)) ?? null);
