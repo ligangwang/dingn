@@ -10,7 +10,13 @@ const origin = "https://assets.dingn.com";
 const terms = "world-v1";
 const receipt =
   "Immediate delivery requested. Once delivered, you lose your right to cancel. Personal and commercial game use. No redistribution rights.";
-type Product = { id: string; price: number; title: string; hash: string };
+type Product = {
+  net?: number;
+  id: string;
+  price: number;
+  title: string;
+  hash: string;
+};
 type Catalog = {
   termsVersion: string;
   studio?: Record<string, string>;
@@ -30,6 +36,7 @@ type Order = {
   status: string;
   sessionId?: string;
   paymentIntent?: string;
+  livePayment?: boolean;
 };
 type Services = {
   app?: import("firebase-admin/app").App;
@@ -95,7 +102,9 @@ export function worldQuote(data: Catalog, ids: string[], owned: string[]) {
   );
   let subtotal = 0,
     savings = 0;
-  for (const p of products) {
+  // Round cumulative savings so line prices always sum to the Stripe total.
+  const lines = products.map((p) => {
+    const before = Math.round(savings / 100);
     subtotal += p.price;
     savings +=
       p.price *
@@ -103,8 +112,9 @@ export function worldQuote(data: Catalog, ids: string[], owned: string[]) {
         0,
         ...sets.filter((s) => s.ids.includes(p.id)).map((s) => s.discount),
       );
-  }
-  return { products, unitAmount: subtotal - Math.round(savings / 100) };
+    return { ...p, net: p.price - (Math.round(savings / 100) - before) };
+  });
+  return { products: lines, unitAmount: subtotal - Math.round(savings / 100) };
 }
 
 export async function worldCheckout(
@@ -201,7 +211,7 @@ export async function worldCheckout(
   if (!session.url?.startsWith("https://checkout.stripe.com/"))
     throw new ApiError(502, "checkout-failed");
   await orders(db, order.id).update({ sessionId: session.id });
-  return { url: session.url };
+  return { url: session.url, orderId: order.id };
 }
 
 // Called only by the existing signed Stripe webhook, after retrieving the event's session or intent.
@@ -263,6 +273,7 @@ export async function fulfillWorld(
           lib.owned[p.id] = { orderId: order.id, hash: p.hash };
         tx.update(ref, {
           status: "owned",
+          livePayment: session.livemode === true,
           paymentIntent: session.payment_intent,
         });
       } else tx.update(ref, { status: "expired" });
@@ -317,6 +328,43 @@ async function verifiedArchive(deps: Services, hash: string) {
   if (createHash("sha256").update(bytes).digest("hex") !== hash)
     throw new ApiError(503, "download-unavailable");
   return bytes;
+}
+
+// Only expose a receipt for a live order verified by Stripe and still owned
+// by the signed-in buyer. Never use the return URL as proof of payment.
+export async function worldReceipt(
+  db: Firestore,
+  uid: string,
+  lib: Library | undefined,
+  id: unknown,
+) {
+  if (
+    typeof id !== "string" ||
+    !/^[a-f0-9-]{36}$/.test(id) ||
+    !Object.values(lib?.owned ?? {}).some((p) => p.orderId === id)
+  )
+    return;
+  const order = (await orders(db, id).get()).data() as
+    (Order & { kind: string }) | undefined;
+  if (
+    order?.uid !== uid ||
+    order.kind !== "world" ||
+    order.status !== "owned" ||
+    !order.livePayment ||
+    order.products.some(
+      (p) => lib?.owned[p.id]?.orderId !== id || !Number.isSafeInteger(p.net),
+    )
+  )
+    return;
+  return {
+    id,
+    total: order.unitAmount,
+    lines: order.products.map((p) => ({
+      id: p.id,
+      price: p.price,
+      net: p.net,
+    })),
+  };
 }
 
 export async function worldStore(
@@ -388,6 +436,9 @@ export async function worldStore(
           ? Object.keys((await catalog(deps)).studio ?? {})
           : Object.keys(lib?.owned ?? {}),
         pending: !!lib?.pending,
+        receipt: studio
+          ? undefined
+          : await worldReceipt(deps.db, uid, lib, body?.orderId),
         checkout:
           !studio && !!(deps.stripe && process.env.STRIPE_WEBHOOK_SECRET),
         testMode: /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? ""),

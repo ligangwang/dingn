@@ -72,7 +72,7 @@ const featured = [
 export function GameAssets({ gameId }: { gameId: string }) {
   const { t } = useLocale();
   const sprint = gameId === "scenicsprint";
-  const href = sprint ? world + "?game=scenicsprint" : world;
+  const href = world + "?game=" + encodeURIComponent(gameId);
   return (
     <div className="play-market">
       <a

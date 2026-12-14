@@ -27,6 +27,10 @@ export function Analytics() {
         localStorage.setItem(consentKey, "denied");
         localStorage.removeItem(FUNNEL_KEY);
       } catch {}
+      // Also stop an open marketplace tab, even when localStorage is blocked.
+      try {
+        document.cookie = `${consentKey}=denied; Domain=dingn.com; Path=/; Max-Age=34560000; Secure; SameSite=Lax`;
+      } catch {}
       setChoice("denied");
       syncAnalytics("denied", "/opt-out/");
       clearAnalyticsCookies();

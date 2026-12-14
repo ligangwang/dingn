@@ -1,3 +1,4 @@
+import { worldPreference } from "./world-preference.mts";
 import { handleApi } from "./api.mjs";
 import { handleBilling } from "./billing.mjs";
 import { gameRoutes, handleGameApi } from "./game-api.mjs";
@@ -136,6 +137,7 @@ http
       res.end();
       return;
     }
+    if (pathname === "/world-preference/") return worldPreference(res);
     if (pathname.startsWith("/api/billing/")) {
       void handleBilling(req, res);
       return;

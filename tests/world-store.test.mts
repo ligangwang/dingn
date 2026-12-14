@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { worldCheckout, worldDownload } from "../scripts/world-store.mts";
+import {
+  worldCheckout,
+  worldDownload,
+  worldReceipt,
+} from "../scripts/world-store.mts";
 import { fulfill, createBillingHandler } from "../scripts/billing.mjs";
 
 const zip = Buffer.from("private fixture"),
@@ -96,6 +100,38 @@ function fixture() {
     });
   return { deps, calls, sessions, event };
 }
+test("only paid, live, owned receipts expose discounted item amounts", async () => {
+  for (const live of [false, true]) {
+    const { deps, sessions, event } = fixture();
+    const { orderId } = await worldCheckout(deps, "alice", bag);
+    const receipt = async (uid = "alice") =>
+      worldReceipt(
+        deps.db,
+        uid,
+        (await deps.db.doc("worldLibrary/alice").get()).data(),
+        orderId,
+      );
+    sessions.get("cs").livemode = live;
+    assert.equal(await receipt(), undefined);
+    await event("checkout.session.completed");
+    assert.equal(await receipt("bob"), undefined);
+    const actual = await receipt();
+    if (live)
+      assert.deepEqual(actual, {
+        id: orderId,
+        total: 438,
+        lines: [
+          { id: "van", price: 199, net: 159 },
+          { id: "runner", price: 199, net: 139 },
+          { id: "tree", price: 199, net: 140 },
+        ],
+      });
+    else assert.equal(actual, undefined);
+    await event("charge.refunded");
+    assert.equal(await receipt(), undefined);
+  }
+});
+
 test("server checks license, owned items, overlapping discounts and Stripe receipts before private delivery", async () => {
   const { deps, calls, sessions, event } = fixture();
   for (const bad of [

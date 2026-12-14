@@ -357,7 +357,7 @@ test("the embedded player's page names its game and points at the game's page", 
 test("play pages link to game assets and Scenic Sprint opens its own collection", () => {
   assert.ok(
     gamePageHtml(page, game(), "en").includes(
-      'href="https://assets.dingn.com/"',
+      'href="https://assets.dingn.com/?game=crowdrush"',
     ),
   );
   const sprint = gamePageHtml(page, game({ id: "scenicsprint" }), "zh-CN");

@@ -40,6 +40,7 @@
 !scripts/referrals.mjs
 !scripts/reward-plugin.mjs
 !scripts/world-releases.mts
+!scripts/world-preference.mts
 !scripts/world-store.mts
 !scripts/reward-releases.mjs
 !scripts/reward-systems.mjs
