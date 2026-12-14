@@ -117,6 +117,9 @@ export function Developers() {
         )}
       </p>
       <p className="dev-actions">
+        <a className="button secondary" href="https://assets.dingn.com/">
+          {t("Game Assets")}
+        </a>
         <a className="button" href="/sdk/v1/starter.zip" download>
           {t("Download the starter game")}
         </a>

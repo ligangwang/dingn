@@ -36,7 +36,11 @@ export function SiteChrome({
           <a href="/models/CREDITS.md">
             <Text>Credits</Text>
           </a>{" "}
-          · <DevelopersLink /> · <LegalLinks /> · <Version />
+          · <DevelopersLink /> ·{" "}
+          <a href="https://assets.dingn.com/">
+            <Text>Game Assets</Text>
+          </a>{" "}
+          · <LegalLinks /> · <Version />
         </footer>
         <Analytics />
       </SessionProvider>
