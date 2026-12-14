@@ -96,6 +96,12 @@ export function challengeUrl(origin, gameId, id, locale, referrer) {
 
 /** "10 digits", "10 位数字", "10 dígitos": translated by `translate`. */
 export function scoreText(challenge, locale = "en", translate = same) {
+  // Time trials encode elapsed milliseconds as points so faster runs rank higher.
+  if (challenge.mode === "time-trial-ms" && challenge.unit === "points") {
+    const ms = MAX_SCORE - challenge.score;
+    const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+    return `${Math.floor(ms / 60000)}:${seconds}.${String(ms % 1000).padStart(3, "0")}`;
+  }
   const words = UNITS[challenge.unit];
   const number = challenge.score.toLocaleString(
     locale === "en" ? "en-US" : locale,
