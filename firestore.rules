@@ -110,6 +110,13 @@ service cloud.firestore {
     match /shopInventory/{document=**} {
       allow read, write: if false;
     }
+    // Dingn World purchases and first-party Studio membership are server only.
+    match /worldLibrary/{document=**} {
+      allow read, write: if false;
+    }
+    match /worldStudio/{document=**} {
+      allow read, write: if false;
+    }
     // Coin pack orders (scripts/billing.mjs): server-only, like shopOrders.
     match /coinOrders/{document=**} {
       allow read, write: if false;

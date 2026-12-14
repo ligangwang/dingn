@@ -23,6 +23,7 @@ it("blocks forged purchases, ownership, Stripe records, XP, the game registry an
     for (const path of [
       "shopOrders/order1",
       "worldLibrary/alice",
+      "worldStudio/alice",
       "coinOrders/order1",
       "shopInventory/alice/items/cape",
       "customers/alice/payments/pi1",

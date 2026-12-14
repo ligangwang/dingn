@@ -10,6 +10,7 @@ const zip = Buffer.from("private fixture"),
   hash = createHash("sha256").update(zip).digest("hex");
 const data = {
   termsVersion: "world-v1",
+  studio: { van: hash },
   products: ["van", "runner", "tree"].map((id) => ({
     id,
     title: id,
@@ -162,4 +163,52 @@ test("only the marketplace origin may read a verified Dingn session, without exp
   const json = await me.json();
   assert.equal(json.name, "Alice");
   assert.doesNotMatch(JSON.stringify(json), /fresh|rotated|alice/);
+});
+
+test("free internal downloads require both a server grant and verified role, and never create Stripe sessions", async (t) => {
+  const { deps, calls } = fixture();
+  const server = createServer(createBillingHandler(async () => deps)).listen(
+    0,
+    "127.0.0.1",
+  );
+  t.after(() => {
+    server.close();
+  });
+  await once(server, "listening");
+  const addr = server.address();
+  assert(addr && typeof addr !== "string");
+  const url = "http://127.0.0.1:" + addr.port + "/api/billing/world/";
+  const call = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ id_token: "fresh", refresh_token: "rotated" }),
+  );
+  const post = (action: string) =>
+    call(url + action, {
+      method: "POST",
+      headers: {
+        origin: "https://assets.dingn.com",
+        "content-type": "application/json",
+        "x-dingn-request": "1",
+        cookie: "dingn-session=test; __Host-dingn-session=test",
+      },
+      body: JSON.stringify({ ...bag, id: "van", studio: true }),
+    });
+  deps.auth.verifyIdToken = async () => ({
+    uid: "alice",
+    roles: ["developer"],
+  });
+  assert.equal((await post("download")).status, 403);
+  await deps.db.doc("worldStudio/alice").update({ internalGames: true });
+  const me = await (await post("me")).json();
+  assert.equal(me.checkout, false);
+  assert.equal(me.studio, true);
+  assert.deepEqual(me.owned, ["van"]);
+  assert.equal((await post("checkout")).status, 409);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(
+    Buffer.from(await (await post("download")).arrayBuffer()),
+    zip,
+  );
+  deps.auth.verifyIdToken = async () => ({ uid: "alice", roles: ["player"] });
+  assert.equal((await post("download")).status, 403);
 });

@@ -3,15 +3,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { getStorage } from "firebase-admin/storage";
 import type { Firestore } from "firebase-admin/firestore";
 import type Stripe from "stripe";
+import { hasRole } from "./roles.mjs";
 import { ApiError, readBody, refresh, throttle } from "./api.mjs";
 
 const origin = "https://assets.dingn.com";
 const terms = "world-v1";
 const receipt =
-  "Immediate delivery requested. Once delivered, you lose your right to cancel. Commercial game use only. No redistribution rights.";
+  "Immediate delivery requested. Once delivered, you lose your right to cancel. Personal and commercial game use. No redistribution rights.";
 type Product = { id: string; price: number; title: string; hash: string };
 type Catalog = {
   termsVersion: string;
+  studio?: Record<string, string>;
   products: Product[];
   sets: { ids: string[]; discount: number }[];
 };
@@ -264,14 +266,34 @@ export async function fulfillWorld(
   });
 }
 
+// A developer role alone is self-service and must never unlock the catalog.
+async function studioMember(db: Firestore, claims: { uid: string }) {
+  if (
+    hasRole(claims, "tester") ||
+    !(hasRole(claims, "administrator") || hasRole(claims, "developer"))
+  )
+    return false;
+  return (
+    (await db.doc("worldStudio/" + claims.uid).get()).data()?.internalGames ===
+    true
+  );
+}
+
 export async function worldDownload(
   deps: Services,
   uid: string,
   id: string,
   original = false,
+  studio = false,
 ) {
   if (typeof id !== "string" || !/^[a-z]+$/.test(id))
     throw new ApiError(400, "invalid-asset");
+  if (studio && !original) {
+    const internal = (await catalog(deps)).studio;
+    if (!internal || !Object.hasOwn(internal, id))
+      throw new ApiError(404, "invalid-asset");
+    return verifiedArchive(deps, internal[id]);
+  }
   const lib = (await library(deps.db, uid).get()).data() as Library | undefined;
   if (!lib || !Object.hasOwn(lib.owned, id))
     throw new ApiError(403, "purchase-required");
@@ -280,6 +302,11 @@ export async function worldDownload(
     ? purchased
     : ((await catalog(deps)).products.find((p) => p.id === id)?.hash ??
       purchased);
+  return verifiedArchive(deps, hash);
+}
+async function verifiedArchive(deps: Services, hash: string) {
+  if (!/^[a-f0-9]{64}$/.test(hash))
+    throw new ApiError(503, "download-unavailable");
   const bytes = await file(deps, hash + ".zip");
   if (createHash("sha256").update(bytes).digest("hex") !== hash)
     throw new ApiError(503, "download-unavailable");
@@ -319,7 +346,9 @@ export async function worldStore(
   const body = await readBody(req);
   const token = await refresh(req, res),
     deps = await services();
-  const { uid, name, email } = await deps.auth.verifyIdToken(token);
+  const claims = await deps.auth.verifyIdToken(token);
+  const { uid, name, email } = claims;
+  const studio = await studioMember(deps.db, claims);
   if (action === "me") {
     const ref = library(deps.db, uid);
     let lib = (await ref.get()).data() as Library | undefined;
@@ -348,9 +377,13 @@ export async function worldStore(
     res.end(
       JSON.stringify({
         name: name || email || "Dingn account",
-        owned: Object.keys(lib?.owned ?? {}),
+        studio,
+        owned: studio
+          ? Object.keys((await catalog(deps)).studio ?? {})
+          : Object.keys(lib?.owned ?? {}),
         pending: !!lib?.pending,
-        checkout: !!(deps.stripe && process.env.STRIPE_WEBHOOK_SECRET),
+        checkout:
+          !studio && !!(deps.stripe && process.env.STRIPE_WEBHOOK_SECRET),
         testMode: /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? ""),
       }),
     );
@@ -358,6 +391,7 @@ export async function worldStore(
   }
   throttle(req);
   if (action === "checkout") {
+    if (studio) throw new ApiError(409, "studio-included");
     res.end(JSON.stringify(await worldCheckout(deps, uid, body)));
     return;
   }
@@ -384,7 +418,13 @@ export async function worldStore(
     res.end("{}");
     return;
   }
-  const zip = await worldDownload(deps, uid, body?.id, body?.original === true);
+  const zip = await worldDownload(
+    deps,
+    uid,
+    body?.id,
+    body?.original === true,
+    studio,
+  );
   res.setHeader("Content-Type", "application/zip");
   res.setHeader(
     "Content-Disposition",

@@ -15,8 +15,10 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   // ?create=1 (from a challenge's invitation) opens on "Create account".
+  const [world, setWorld] = useState(false);
   const [create, setCreate] = useState(false);
   useEffect(() => {
+    setWorld(new URLSearchParams(window.location.search).get("world") === "1");
     if (new URLSearchParams(window.location.search).get("create") === "1")
       setCreate(true);
   }, []);
@@ -64,16 +66,25 @@ export function SignIn() {
         <div className="round-icon" aria-hidden="true">
           ✦
         </div>
-        <h1>
-          {t("Save your progress.")}
-          <br />
-          {t("Keep your streak.")}
-        </h1>
-        <p>
-          {t(
-            "Sign in to play the memory games with words, numbers, and playing cards.",
-          )}
-        </p>
+        {world ? (
+          <>
+            <h1>Dingn World</h1>
+            <p>{t("Sign in")}</p>
+          </>
+        ) : (
+          <>
+            <h1>
+              {t("Save your progress.")}
+              <br />
+              {t("Keep your streak.")}
+            </h1>
+            <p>
+              {t(
+                "Sign in to play the memory games with words, numbers, and playing cards.",
+              )}
+            </p>
+          </>
+        )}
         <form
           className="email-signin"
           onSubmit={(event) => {
