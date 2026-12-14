@@ -353,3 +353,16 @@ test("the embedded player's page names its game and points at the game's page", 
   assert.equal(embedPageHtml(page, game({ status: "unlisted" }), "en"), page);
   assert.equal(embedPageHtml(page, null, "en"), page);
 });
+
+test("play pages link to game assets and Scenic Sprint opens its own collection", () => {
+  assert.ok(
+    gamePageHtml(page, game(), "en").includes(
+      'href="https://assets.dingn.com/"',
+    ),
+  );
+  const sprint = gamePageHtml(page, game({ id: "scenicsprint" }), "zh-CN");
+  assert.ok(
+    sprint.includes('href="https://assets.dingn.com/?game=scenicsprint"'),
+  );
+  assert.ok(sprint.includes("购买游戏素材"));
+});

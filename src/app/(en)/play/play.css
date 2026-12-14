@@ -815,3 +815,16 @@ html.play-window-full body {
     display: none;
   }
 }
+
+.play-market, .play-market a { display:flex; align-items:center; gap:8px; }
+.play-market { margin-block:16px; flex-wrap:wrap; gap:10px 16px; }
+.play-market .button { width:fit-content; }
+.play-model { color:var(--muted); font-size:13px; text-decoration:none; }
+.play-model:hover { color:var(--green); }
+.play-model img { object-fit:contain; border-radius:8px; background:#dce6f4; }
+@media (max-width:640px) {
+  .play-market .button {flex:0 0 100%;justify-content:center}
+  .play-market {gap:8px}
+  .play-model {flex-direction:column; gap:3px;font-size:11px;flex:1;text-align:center}
+  .play-model img {width:100%;height:56px}
+}

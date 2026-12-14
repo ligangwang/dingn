@@ -320,6 +320,7 @@ export function gamePageHtml(
     breadcrumbHtml(crumbs) +
       `<h1>${title}</h1>` +
       (description ? `<p class="lede">${escape(description)}</p>` : "") +
+      `<div class="play-market"><a class="button secondary small" href="https://assets.dingn.com/${id === "scenicsprint" ? "?game=scenicsprint" : ""}" target="_blank" rel="noopener noreferrer">${escape(translate("Buy Game Assets", locale))} ↗</a></div>` +
       (others.length
         ? `<h2>${pick(MORE[category], locale, true)}</h2><div class="game-grid">${others
             .map((g) => cardHtml(g, locale))

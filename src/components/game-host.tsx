@@ -11,7 +11,7 @@ import { pick, stripLocale } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "./locale";
-import { GameAbout } from "./game-about";
+import { GameAbout, GameAssets } from "./game-about";
 import { ServerFill } from "./server-fill";
 import type { Category } from "@/lib/catalog";
 import { useOptionalSession } from "./session";
@@ -1155,6 +1155,7 @@ export function GameHost({
       )}
       {!embed && (
         <>
+          <GameAssets gameId={state.game.id} />
           <GameBadges game={state.game.id} badges={state.game.badges ?? []} />
           <GameAbout game={state.game} />
           {/* Only a reviewed, live version plays on other websites. */}

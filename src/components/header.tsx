@@ -4,7 +4,14 @@ import { LanguageSwitcher, useLocale } from "@/components/locale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "./session";
-import { CrowdIcon, KeyIcon, ShieldIcon, SparkIcon, TrophyIcon } from "./icons";
+import {
+  BagIcon,
+  CrowdIcon,
+  KeyIcon,
+  ShieldIcon,
+  SparkIcon,
+  TrophyIcon,
+} from "./icons";
 import { CATEGORY_INFO, playPath, useCatalog } from "./catalog";
 import { CATEGORIES, gamesIn, type CatalogGame } from "@/lib/catalog";
 import { HonorAvatar } from "./honor";
@@ -36,6 +43,17 @@ export function Header() {
           <SparkIcon className="nav-icon" size={18} />
           <span className="nav-label">{t("Challenges")}</span>
         </Link>
+        <a
+          className="market-link"
+          href="https://assets.dingn.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t("Buy Game Assets")}
+          aria-label={t("Buy Game Assets")}
+        >
+          <BagIcon className="nav-icon" size={18} />
+          <span className="nav-label">{t("Buy Game Assets")}</span>
+        </a>
         {ready && isAdmin && (
           // The top players. Only admins see it in the menu for now.
           <Link

@@ -2,6 +2,7 @@
 // Below a game: where it sits on dingn (breadcrumbs), what it is, and more
 // games from its category. The server fills the same in while the game
 // loads (gamePageHtml in scripts/game-seo.mjs), for crawlers.
+import { BagIcon } from "./icons";
 import { pick } from "@/lib/i18n";
 import Link from "next/link";
 import { useLocale } from "./locale";
@@ -58,5 +59,50 @@ export function GameAbout({
         </>
       )}
     </section>
+  );
+}
+
+const world = "https://assets.dingn.com/";
+const featured = [
+  ["arc", "Arc Coupe"],
+  ["cyclist", "City Cyclist"],
+  ["van", "Retro Surf Van"],
+];
+
+export function GameAssets({ gameId }: { gameId: string }) {
+  const { t } = useLocale();
+  const sprint = gameId === "scenicsprint";
+  const href = sprint ? world + "?game=scenicsprint" : world;
+  return (
+    <div className="play-market">
+      <a
+        className="button secondary small"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <BagIcon size={18} /> {t("Buy Game Assets")}{" "}
+        <span aria-hidden="true">↗</span>
+      </a>
+      {sprint &&
+        featured.map(([id, name]) => (
+          <a
+            className="play-model"
+            key={id}
+            href={href + "&asset=" + id}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              width="48"
+              height="36"
+              loading="lazy"
+              src={world + "posters/" + id + ".png"}
+              alt=""
+            />
+            <bdi>{name}</bdi>
+          </a>
+        ))}
+    </div>
   );
 }

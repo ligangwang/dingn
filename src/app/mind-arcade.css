@@ -2587,3 +2587,12 @@ button.challenge-players:hover {
   width: 28px;
   height: 28px;
 }
+
+.site-header nav { flex-wrap:wrap; }
+.site-header .market-link { color: var(--green); text-align:center; }
+@media (max-width: 940px) {
+  .site-header .market-link .nav-label { max-width: 9em; line-height:1.2; }
+}
+@media (max-width: 640px) {
+  .site-header .market-link .nav-label { max-width: 7em; }
+}
