@@ -72,6 +72,14 @@ async function catalog(deps: Services): Promise<Catalog> {
   return data;
 }
 
+function orderTitle(products: Product[]) {
+  const names = products.map((p) => p.title).join(", ");
+  return (
+    "Dingn World · " +
+    (names.length <= 110 ? names : products.length + " game assets")
+  );
+}
+
 export function worldQuote(data: Catalog, ids: string[], owned: string[]) {
   if (
     !Array.isArray(ids) ||
@@ -143,7 +151,7 @@ export async function worldCheckout(
         throw new ApiError(409, "pending-checkout");
       }
     }
-    const title = "Dingn World · " + products.map((p) => p.title).join(", ");
+    const title = orderTitle(products);
     const record = {
       id,
       uid,
@@ -179,9 +187,7 @@ export async function worldCheckout(
             currency: "usd",
             unit_amount: order.unitAmount,
             product_data: {
-              name:
-                "Dingn World · " +
-                order.products.map((p) => p.title).join(", "),
+              name: orderTitle(order.products),
             },
           },
         },

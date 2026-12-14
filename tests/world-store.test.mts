@@ -53,6 +53,7 @@ function fixture() {
           calls.push(opt.idempotencyKey);
           const s = {
             ...params,
+            requestItems: params.line_items,
             id: "cs",
             url: "https://checkout.stripe.com/c/pay",
             payment_status: "paid",
@@ -211,4 +212,38 @@ test("free internal downloads require both a server grant and verified role, and
   );
   deps.auth.verifyIdToken = async () => ({ uid: "alice", roles: ["player"] });
   assert.equal((await post("download")).status, 403);
+});
+
+test("a large vehicle bundle uses a short receipt and delivers all individual purchases", async () => {
+  const { deps, sessions, event } = fixture();
+  const ids = Array.from(
+    { length: 100 },
+    (_, i) =>
+      "car" + String.fromCharCode(97 + Math.floor(i / 10), 97 + (i % 10)),
+  );
+  const products = ids.map((id) => ({
+    id,
+    title: "City sedan " + id,
+    hash,
+    price: 499,
+  }));
+  deps.worldFile = async (key: string) =>
+    key === "v1.json"
+      ? Buffer.from(
+          JSON.stringify({ ...data, products, sets: [{ ids, discount: 30 }] }),
+        )
+      : zip;
+  const total = 34930;
+  await worldCheckout(deps, "alice", { ...bag, ids, total });
+  const session = sessions.get("cs");
+  const price = session.requestItems[0].price_data;
+  assert.equal(price.product_data.name, "Dingn World · 100 game assets");
+  assert.equal(price.unit_amount, total);
+  session.amount_total = total;
+  session.line_items = {
+    data: [{ quantity: 1, price: { unit_amount: total } }],
+  };
+  await event("checkout.session.completed");
+  for (const id of ids)
+    assert.deepEqual(await worldDownload(deps, "alice", id), zip);
 });
