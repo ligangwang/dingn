@@ -90,7 +90,7 @@ export type ChallengeUnit =
   "points" | "digits" | "cards" | "levels" | "stars" | "words" | "coins";
 /**
  * A score for anyone to beat. `mode` (1-24 lowercase letters, digits or
- * dashes) and `seed` (1-32 letters, digits or dashes, such as a day) tell the
+ * dashes) and `seed` (1-64 letters, digits or dashes, such as a day) tell the
  * game which round to replay, so the friend plays the same one.
  */
 export type Challenge = {

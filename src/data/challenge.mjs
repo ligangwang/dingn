@@ -32,7 +32,7 @@ const fill = (template, ...values) =>
   template.replace(/\{(\d+)\}/g, (all, n) => values[Number(n)] ?? all);
 const same = (text) => text;
 export const MODE = /^[a-z][a-z0-9-]{0,23}$/;
-export const SEED = /^[A-Za-z0-9-]{1,32}$/;
+export const SEED = /^[A-Za-z0-9-]{1,64}$/;
 export const MAX_SCORE = 1_000_000_000;
 /**
  * The rules the round was played with, in the game's own words (its upgrades,
