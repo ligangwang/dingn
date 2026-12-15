@@ -653,6 +653,10 @@ export function GameHost({
       }
       return postResult(cid, score);
     },
+    driveEvent: (name, metrics) => {
+      if (counted && known && game.id === driveId)
+        trackGameEvent(name, game.id, metrics);
+    },
     roundStarted: () => {
       if (!counted || !known || round.current === "playing") return;
       if (round.current === "ended") trackGameEvent("play_again", game.id);

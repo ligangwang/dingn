@@ -146,6 +146,7 @@ function connectToHost(host, timeout) {
       challengeStanding: (challenge) =>
         request("challenge.standing", challenge),
       challengeResult: (score) => request("challenge.result", { score }),
+      driveEvent: (name, metrics) => notify("drive.event", { name, metrics }),
       roundStarted: () => notify("roundStarted"),
       roundEnded: (outcome) => notify("roundEnded", { outcome }),
     };
@@ -204,6 +205,7 @@ function standalone() {
           code: "no_challenge",
         }),
       ),
+    driveEvent() {},
     roundStarted() {},
     roundEnded() {},
   };
