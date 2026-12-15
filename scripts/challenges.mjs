@@ -65,6 +65,7 @@
 // open. The open ones of each game are kept, newest first, in one small
 // server-only document, `challengeBoards/{game}` ({ threads: [ … ] }, at most
 // MAX_LISTED), so listing them reads no more than one document per game.
+import { currentId, persistentId } from "../src/data/drive.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import {
   ApiError,
@@ -369,7 +370,14 @@ export function listed(id, doc) {
  */
 export const roundKey = (game, round) =>
   createHash("sha256")
-    .update(JSON.stringify([game, round.mode, round.seed ?? null, round.unit]))
+    .update(
+      JSON.stringify([
+        persistentId(game),
+        round.mode,
+        round.seed ?? null,
+        round.unit,
+      ]),
+    )
     .digest("hex");
 
 /** Whether a saved challenge still takes results: neither closed nor deleted. */
@@ -406,7 +414,7 @@ export function shownChallenge(id, doc) {
   if (!challenge) return null;
   return {
     id,
-    game: doc.game,
+    game: currentId(doc.game),
     ...challenge,
     score: scoreToBeat(doc),
     name: nickname(doc.name),
@@ -460,7 +468,7 @@ export async function openChallenges(
   const kept = lists.get(key);
   if (kept && now - kept.at < LIST_TTL_MS) return kept.list;
   const boards = game
-    ? [{ id: game, ...(await getDoc("challengeBoards", game)) }]
+    ? [{ id: game, ...(await getDoc("challengeBoards", persistentId(game))) }]
     : await listDocs("challengeBoards");
   if (!game && !boards.some((board) => board.id === TOP_SCORE_GAME))
     boards.push({ id: TOP_SCORE_GAME });
@@ -506,7 +514,7 @@ export async function openChallenges(
         : [];
       const results = await shownResults(kept, null, account);
       list.push({
-        game: board.id,
+        game: currentId(board.id),
         ...line,
         // The maker's best is the score to beat (scoreToBeat), also on a
         // line saved before a better one raised it.
@@ -628,7 +636,7 @@ async function postUnder(id, saved, { uid, score, test = false }) {
   await updateMany(
     [
       ["challenges", id],
-      ["challengeBoards", saved.game],
+      ["challengeBoards", persistentId(saved.game)],
       ["challengeResults", `${id}_${uid}`],
     ],
     ([doc, board, own]) => {
@@ -716,7 +724,7 @@ async function endChallenge(req, res, id, how, { verify, exchange }) {
   await updateMany(
     [
       ["challenges", id],
-      ["challengeBoards", saved.game],
+      ["challengeBoards", persistentId(saved.game)],
     ],
     ([doc, board]) => [
       end(doc ?? saved),
@@ -842,7 +850,7 @@ export async function handleChallenges(
     }
     const createdAt = new Date().toISOString();
     const doc = {
-      game: body.game,
+      game: currentId(body.game),
       ...challenge,
       seed: challenge.seed ?? null,
       rules: challenge.rules ?? null,
@@ -904,7 +912,7 @@ export async function handleChallenges(
     if (doc.public) {
       // The link works without its place on the list, so a failure here
       // doesn't lose the challenge.
-      await updateDoc("challengeBoards", body.game, (board) =>
+      await updateDoc("challengeBoards", persistentId(body.game), (board) =>
         boardWith(board, id, doc),
       ).catch((error) => console.error("challenges: list", error));
       forgetLists();

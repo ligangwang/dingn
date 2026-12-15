@@ -107,17 +107,19 @@ test("days add up by source and game, with a total", () => {
   const sum = funnel.sumFunnel([
     {
       sources: { google: { visitors: 2, new: 2, starts: 1 } },
-      games: { memory: { starts: 1 } },
+      games: { memory: { starts: 1 }, scenicsprint: { starts: 2 } },
     },
     null,
     {
       sources: { google: { visitors: 1, returning: 1, returners: 1 } },
+      games: { dingndrive: { starts: 3 } },
     },
   ]);
   assert.equal(sum.sources.google.visitors, 3);
   assert.equal(sum.sources.google.returners, 1);
   assert.equal(sum.sources.google.shares, 0);
   assert.equal(sum.games.memory.starts, 1);
+  assert.equal(sum.games.dingndrive.starts, 5);
   assert.equal(sum.total.visitors, 3);
   assert.deepEqual(funnel.lastDays(3, new Date("2026-11-16T05:00:00Z")), [
     "2026-11-16",

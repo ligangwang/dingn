@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { driveVideoType } from "../src/lib/drive-video";
 
-test("Scenic Sprint downloads accept only a matching video blob", async () => {
-  const game = "scenicsprint";
+test("Dingn Drive downloads accept only a matching video blob", async () => {
+  const game = "dingndrive";
   const mp4 = new Blob(["\0\0\0 ftypisom00000000"], { type: "video/mp4" });
   const webm = new Blob([new Uint8Array([26, 69, 223, 163]), "000000000000"], {
     type: "video/webm",

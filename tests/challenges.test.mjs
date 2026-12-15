@@ -918,3 +918,20 @@ test("Tidehop shows its highest public score and player across courses", async (
   );
   assert.equal((await open(first.id)).body.score, 8);
 });
+
+test("pre-rename trials retain their challenge ID, score and round", async () => {
+  const { roundKey, shownChallenge } =
+    await import("../scripts/challenges.mjs");
+  const doc = {
+    game: "scenicsprint",
+    mode: "time-trial-ms",
+    seed: "sf-city-scenic-v1-grip",
+    score: 999876995,
+    unit: "points",
+  };
+  const c = shownChallenge("Xq3v9TzK1bWm", doc);
+  assert.equal(c.game, "dingndrive");
+  assert.equal(c.id, "Xq3v9TzK1bWm");
+  assert.equal(c.score, doc.score);
+  assert.equal(roundKey(c.game, c), roundKey(doc.game, doc));
+});

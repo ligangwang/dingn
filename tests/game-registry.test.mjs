@@ -363,3 +363,48 @@ test("only dingn's embedded player of a game lets other sites frame it", () => {
     assert.equal(from(referer), false, String(referer));
   assert.equal(from("https://dingn.com/embed/hello/", ""), false);
 });
+
+test("Dingn Drive inherits ownership, files and review history without a second listing", async () => {
+  const old = registry.addVersion(
+    { owner: "author" },
+    manifest("1.12.2", { id: "scenicsprint", entry: "index.html" }),
+    { listed: true },
+  );
+  old.versions[old.live].reviewedAt = "2026-11-01";
+  const all = Object.fromEntries(
+    (await registry.listRecords()).map((r) => [r.id, r]),
+  );
+  await writeFile(
+    path.join(dir, "registry.json"),
+    JSON.stringify({ ...all, scenicsprint: old }),
+  );
+  const folder = path.join(dir, "games", "scenicsprint", "1.12.2");
+  await mkdir(folder, { recursive: true });
+  await writeFile(path.join(folder, "index.html"), "original");
+  const record = await registry.getRecord("dingndrive");
+  assert.equal(record.owner, "author");
+  assert.equal(registry.publicGame(record).title.en, "Dingn Drive");
+  await registry.updateRecord("dingndrive", (r) =>
+    registry.addVersion(r, manifest("1.13.0", { id: "dingndrive" }), {
+      channel: "beta",
+    }),
+  );
+  const moved = await registry.getRecord("scenicsprint");
+  assert.equal(moved.id, "dingndrive");
+  assert.equal(moved.live, "1.12.2");
+  assert.equal(moved.beta, "1.13.0");
+  assert.equal(moved.versions[moved.live].reviewedAt, "2026-11-01");
+  assert.equal(moved.versions[moved.beta].fileId, undefined);
+  assert.equal(
+    (await call("/g/dingndrive/1.12.2/index.html")).body,
+    "original",
+  );
+  assert.equal(
+    (await registry.listRecords()).filter((r) => r.id === "dingndrive").length,
+    1,
+  );
+  assert.throws(
+    () => registry.validateManifest(manifest("1.13.0", { id: "scenicsprint" })),
+    /dingndrive/,
+  );
+});

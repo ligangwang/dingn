@@ -1,4 +1,10 @@
-import { localePath, matchLocale, localeFromPath, stripLocale } from "./i18n.mjs";
+import { driveId, legacyDriveId } from "../src/data/drive.mjs";
+import {
+  localePath,
+  matchLocale,
+  localeFromPath,
+  stripLocale,
+} from "./i18n.mjs";
 
 /**
  * Each language has its own URL: English at the original paths, every other
@@ -72,6 +78,19 @@ export function retiredRedirect(requestUrl) {
   const bare = english
     ? url.pathname.slice(3) || "/"
     : stripLocale(url.pathname);
+  const section = bare.startsWith("/embed/") ? "/embed/" : "/play/";
+  if (
+    bare === section + legacyDriveId ||
+    bare === section + legacyDriveId + "/"
+  ) {
+    const next =
+      url.pathname.slice(0, -bare.length) +
+      section +
+      driveId +
+      "/" +
+      url.search;
+    return (localizedRedirect(next) ?? next) + url.hash;
+  }
   const match = /^\/([a-z-]+|play\/crowd)\/?$/.exec(bare);
   const target = match && Object.hasOwn(MOVED, match[1]) && MOVED[match[1]];
   if (!target) return null;

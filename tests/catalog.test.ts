@@ -110,3 +110,16 @@ test("a player's progress comes from their badges and saved games", () => {
   });
   assert.deepEqual(playerProgress(null, null), {});
 });
+
+test("Dingn Drive groups old badges with the most recent save namespace", () => {
+  const progress = playerProgress(
+    { badges: [{ game: "scenicsprint", at: "2026-11-01" }] },
+    {
+      game_progress_dingndrive: '{"level":8}',
+      game_progress_scenicsprint: '{"level":7}',
+    },
+  );
+  assert.equal(progress.dingndrive.level, 8);
+  assert.equal(progress.dingndrive.badges, 1);
+  assert.equal(progress.scenicsprint, undefined);
+});

@@ -14,6 +14,7 @@
 // The words are English templates such as "{0} reached {1} in {2}. Can you
 // beat it?", translated by the caller's language pack (`translate`), with
 // the score, name and title put in afterwards.
+import { currentId } from "./drive.mjs";
 import { localeInfo } from "./i18n-core.mjs";
 
 /** What a score can be counted in: "{0} point" / "{0} points". */
@@ -91,7 +92,7 @@ export function referrerFromQuery(search) {
  */
 export function challengeUrl(origin, gameId, id, locale, referrer) {
   const by = referrer && REFERRER.test(referrer) ? `&r=${referrer}` : "";
-  return `${origin}${localeInfo(locale).path}/play/${gameId}/?c=${encodeURIComponent(id)}${by}`;
+  return `${origin}${localeInfo(locale).path}/play/${currentId(gameId)}/?c=${encodeURIComponent(id)}${by}`;
 }
 
 /** "10 digits", "10 位数字", "10 dígitos": translated by `translate`. */
@@ -219,6 +220,11 @@ export function challengeParts(
  * is the game's own, and dingn does not guess at what it means.
  */
 export function roundText(challenge, translate = same) {
+  if (
+    challenge?.mode === "time-trial-ms" &&
+    /^(conzelman-golden-gate-|sf-city-scenic-)/.test(challenge.seed ?? "")
+  )
+    return "Scenic Sprint";
   const seed = challenge?.seed;
   if (typeof seed !== "string") return null;
   if (challenge.mode === "level" && /^[1-9]\d{0,4}$/.test(seed))

@@ -1,3 +1,4 @@
+import { persistentId, driveId, driveSlug } from "../data/drive.mjs";
 import { localeFromPath, localeInfo, stripLocale } from "@/lib/i18n";
 export const measurementId = "G-QDV6QLR932";
 export const consentKey = "dingn.analytics-consent.v1";
@@ -96,12 +97,13 @@ export function trackGameEvent(event: GameEvent, game: string) {
   if (
     !path ||
     !SEGMENT.test(game) ||
-    stripLocale(path) !== `/play/${game}/` ||
+    (stripLocale(path) !== `/play/${game}/` &&
+      !(game === driveId && driveSlug(stripLocale(path)))) ||
     analyticsPage(location.pathname)?.path !== path
   )
     return;
   w.gtag?.("event", event, {
-    played_game_id: game,
+    played_game_id: persistentId(game),
     send_to: measurementId,
   });
 }

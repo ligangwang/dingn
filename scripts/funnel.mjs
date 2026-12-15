@@ -13,6 +13,7 @@
 //     games: { memory: { starts: 4, finishes: 2, shares: 1 } } }
 //
 // Admins read the sums on /admin/funnel/ (POST /api/admin/funnel { days }).
+import { currentId } from "../src/data/drive.mjs";
 import {
   ApiError,
   readBody,
@@ -149,9 +150,8 @@ export function sumFunnel(docs) {
   const games = {};
   const add = (into, metrics, from) => {
     for (const [name, values] of Object.entries(from ?? {})) {
-      const row = (into[name] ??= Object.fromEntries(
-        metrics.map((m) => [m, 0]),
-      ));
+      const row = (into[into === games ? currentId(name) : name] ??=
+        Object.fromEntries(metrics.map((m) => [m, 0])));
       for (const m of metrics)
         if (typeof values?.[m] === "number") row[m] += values[m];
     }

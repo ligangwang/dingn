@@ -10,6 +10,13 @@
 // don't run scripts (and for a faster first paint), the server fills each
 // page's empty `data-fill` slots (src/components/server-fill.tsx) with plain
 // links to the games, and adds schema.org data (JSON-LD) to the <head>.
+import {
+  driveTitle,
+  currentId,
+  driveId,
+  destination,
+  destinations,
+} from "../src/data/drive.mjs";
 import { categoryOf, isPreview, resolveVersion } from "./game-registry.mjs";
 import {
   challengeParts,
@@ -138,13 +145,15 @@ export function gamePageHtml(
   locale,
   games = [],
   challenge = null,
+  slug = record?.id,
 ) {
   const live = indexableGame(record);
   if (!live) return html;
   const id = record.id;
   const name = (live.title && pick(live.title, locale)) || id;
   const title = escape(name);
-  const description = live.description && pick(live.description, locale);
+  const descriptions = destination(slug)?.description ?? live.description;
+  const description = descriptions && pick(descriptions, locale);
   const category = categoryOf(record, live);
   const cover = live.cover
     ? `${SITE}/g/${id}/${live.version}/${live.cover}`
@@ -152,7 +161,7 @@ export function gamePageHtml(
   const swaps = [
     [
       /<title>[^<]*<\/title>/,
-      `<title>${escape(gameTitle(name, locale))} · dingn</title>`,
+      `<title>${escape(driveTitle(slug, locale) ?? gameTitle(name, locale) + " · dingn")}</title>`,
     ],
     [
       /<meta name="twitter:title" content="[^"]*"\/>/,
@@ -164,17 +173,17 @@ export function gamePageHtml(
     ],
     [
       /<link rel="canonical" href="[^"]*"\/>/,
-      `<link rel="canonical" href="${pageUrl(id, locale)}"/>`,
+      `<link rel="canonical" href="${pageUrl(slug, locale)}"/>`,
     ],
     // Every language's address of this game (x-default is English).
     [
       /<link rel="alternate" hrefLang="([^"]+)" href="[^"]*"\/>/g,
       (_, lang) =>
-        `<link rel="alternate" hrefLang="${lang}" href="${pageUrl(id, lang === "x-default" ? "en" : lang)}"/>`,
+        `<link rel="alternate" hrefLang="${lang}" href="${pageUrl(slug, lang === "x-default" ? "en" : lang)}"/>`,
     ],
     [
       /<meta property="og:url" content="[^"]*"\/>/,
-      `<meta property="og:url" content="${pageUrl(id, locale)}"/>`,
+      `<meta property="og:url" content="${pageUrl(slug, locale)}"/>`,
     ],
     [
       /<meta property="og:title" content="[^"]*"\/>/,
@@ -197,7 +206,7 @@ export function gamePageHtml(
       ],
     );
   // Only this game's challenges: an id from another game's link is ignored.
-  const challenged = challenge?.game === id;
+  const challenged = currentId(challenge?.game) === id;
   if (cover && !challenged)
     swaps.push(
       [
@@ -275,7 +284,7 @@ export function gamePageHtml(
     html,
   );
 
-  const url = pageUrl(id, locale);
+  const url = pageUrl(slug, locale);
   const names = CATEGORY_NAMES[category];
   const crumbs = [
     ["dingn", SITE + sitePath("/", locale)],
@@ -488,7 +497,12 @@ export function homePageHtml(html, games, locale, challenges = []) {
 export function sitemapWithGames(xml, records) {
   const live = new Map(
     records
-      .map((r) => [r.id, indexableGame(r)])
+      .flatMap((r) =>
+        (r.id === driveId
+          ? Object.values(destinations).map((d) => d.slug)
+          : [r.id]
+        ).map((slug) => [slug, indexableGame(r)]),
+      )
       .filter(([, version]) => version),
   );
   const ids = [...live.keys()].sort();

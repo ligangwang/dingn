@@ -16,7 +16,7 @@ test("time trial links display the original time with millisecond precision", ()
   assert.ok(race);
   assert.equal(scoreText(race), "2:03.005");
   assert.equal(scoreText(race, "ar"), "2:03.005");
-  assert.match(challengeText(race, "Scenic Sprint").title, /2:03\.005/);
+  assert.match(challengeText(race, "Dingn Drive").title, /2:03\.005.*Dingn Drive.*Scenic Sprint/);
   assert.equal(scoreText({ ...race, score: race.score + 1 }), "2:03.004");
   assert.equal(scoreText({ ...race, mode: "level", score: 15 }), "15 points");
 });
