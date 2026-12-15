@@ -38,7 +38,11 @@ export type FunnelEvent =
       /** Arrived through a friend's challenge link. */
       referred: boolean;
     }
-  | { event: "start" | "finish" | "share"; source: string; game: string };
+  | {
+      event: "start" | "round" | "finish" | "share";
+      source: string;
+      game: string;
+    };
 
 const day = (now: Date) => now.toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) =>
@@ -204,8 +208,11 @@ export function trackVisit(
 export const trackEmbedVisit = (referrer = document.referrer) =>
   trackVisit(location.href, referrer, embedSource(referrer, location.href));
 
-/** Counts a game start, finished round or challenge link, by first source. */
-export function trackGame(event: "start" | "finish" | "share", game: string) {
+/** Counts a game open, round start, finished round or challenge link, by first source. */
+export function trackGame(
+  event: "start" | "round" | "finish" | "share",
+  game: string,
+) {
   if (optedOut()) return;
   const state = readState();
   if (!state) return;

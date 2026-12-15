@@ -7,6 +7,10 @@ import { SignIn } from "../src/components/auth";
 const session = vi.hoisted(() => ({
   loginEmail: vi.fn(),
   login: vi.fn(),
+  trackAuthEvent: vi.fn(),
+}));
+vi.mock("../src/lib/analytics", () => ({
+  trackAuthEvent: session.trackAuthEvent,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("../src/components/session", () => ({
@@ -34,6 +38,10 @@ it("asks for the password twice and stops at a typo", async () => {
     "The two passwords don’t match. Type the same password in both boxes.",
   );
   expect(session.loginEmail).not.toHaveBeenCalled();
+  expect(session.trackAuthEvent.mock.calls).toEqual([
+    ["signup_submit", "email"],
+    ["signup_error", "email"],
+  ]);
 });
 
 it("makes the account and signs in, with no email to open", async () => {
@@ -45,6 +53,10 @@ it("makes the account and signs in, with no email to open", async () => {
     true,
     "secret-password",
   );
+  expect(session.trackAuthEvent.mock.calls).toEqual([
+    ["signup_submit", "email"],
+    ["sign_up", "email"],
+  ]);
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });

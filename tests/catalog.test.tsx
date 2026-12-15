@@ -149,6 +149,9 @@ it("the home page features the game an admin picked for it", async () => {
   );
   const { Home } = await import("../src/components/home");
   render(<Home />);
+  expect(
+    screen.getByRole("link", { name: "Create account" }).getAttribute("href"),
+  ).toMatch(/^\/signin\/?\?create=1$/);
   const banner = await screen.findByRole("region", { name: "FEATURED" });
   expect(screen.getByText("Play GemSurge ↗").getAttribute("href")).toMatch(
     /^\/play\/gemsurge\/?$/,

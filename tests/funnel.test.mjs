@@ -119,6 +119,7 @@ test("days add up by source and game, with a total", () => {
   assert.equal(sum.sources.google.returners, 1);
   assert.equal(sum.sources.google.shares, 0);
   assert.equal(sum.games.memory.starts, 1);
+  assert.equal(sum.total.rounds, 0);
   assert.equal(sum.games.dingndrive.starts, 5);
   assert.equal(sum.total.visitors, 3);
   assert.deepEqual(funnel.lastDays(3, new Date("2026-11-16T05:00:00Z")), [
@@ -144,6 +145,8 @@ test("reports are saved by day and only admins can read them", async () => {
     ).status,
     200,
   );
+  const round = { event: "round", source: "tiktok", game: "memory" };
+  assert.equal((await call("/api/funnel", round)).status, 200);
   // Made-up games don't count.
   assert.equal(
     (
@@ -166,6 +169,9 @@ test("reports are saved by day and only admins can read them", async () => {
   assert.equal(body.sources.tiktok.new, 1);
   assert.equal(body.sources.tiktok.starts, 1);
   assert.equal(body.games.memory.starts, 1);
+  assert.equal(body.games.memory.rounds, 1);
+  assert.equal(body.sources.tiktok.rounds, 1);
+  assert.equal(body.total.rounds, 1);
   const today = new Date().toISOString().slice(0, 10);
   assert.equal(
     (await store.getDoc("funnelStats", today)).sources.tiktok.visitors,

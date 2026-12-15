@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import {
   analyticsPage,
   landingAttribution,
+  trackAuthEvent,
   trackGameEvent,
   syncAnalytics,
   measurementId,
@@ -173,4 +174,23 @@ test("tracks every page except admin, in both languages", () => {
     path: "/other/",
     title: "Other",
   });
+});
+
+test("auth events keep only the method and stop after opt-out", () => {
+  history.replaceState(null, "", "/es/signin/?next=private");
+  trackAuthEvent("signup_submit", "email");
+  syncAnalytics("granted", location.pathname, "dingn.com");
+  trackAuthEvent("sign_up", "email");
+  trackAuthEvent("login", "google");
+  syncAnalytics("denied", location.pathname, "dingn.com");
+  trackAuthEvent("signup_error", "email");
+  expect(
+    commands()
+      .filter((e: string[]) => e[0] === "event")
+      .slice(1),
+  ).toEqual([
+    ["event", "sign_up", { method: "email", send_to: measurementId }],
+    ["event", "login", { method: "google", send_to: measurementId }],
+  ]);
+  expect(JSON.stringify(commands())).not.toContain("private");
 });

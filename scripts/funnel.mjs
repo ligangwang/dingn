@@ -3,7 +3,7 @@
 // that have not opted out:
 //
 //   POST /api/funnel { event: "visit", source, new, returning, returner, referred }
-//   POST /api/funnel { event: "start" | "finish" | "share", source, game }
+//   POST /api/funnel { event: "start" | "round" | "finish" | "share", source, game }
 //
 // A visit is counted at most once a day per browser. Each server instance
 // adds the counts up in memory and writes them to Firestore
@@ -35,13 +35,14 @@ export const SOURCE_METRICS = [
   "visitors",
   "new",
   "starts",
+  "rounds",
   "finishes",
   "shares",
   "returning",
   "returners",
   "referred",
 ];
-export const GAME_METRICS = ["starts", "finishes", "shares"];
+export const GAME_METRICS = ["starts", "rounds", "finishes", "shares"];
 /** New sources one instance accepts a day before calling the rest "other". */
 export const MAX_SOURCES = 200;
 const FLUSH_MS = 60_000;
@@ -63,9 +64,12 @@ export function countsFor(body) {
     if (body.referred) add(`${s}.referred`);
     return counts;
   }
-  const metric = { start: "starts", finish: "finishes", share: "shares" }[
-    body.event
-  ];
+  const metric = {
+    start: "starts",
+    round: "rounds",
+    finish: "finishes",
+    share: "shares",
+  }[body.event];
   add(`${s}.${metric}`);
   add(`games.${body.game}.${metric}`);
   return counts;
@@ -86,7 +90,7 @@ export function checkReport(body) {
       ...Object.fromEntries(flags.map((f) => [f, body[f] === true])),
     };
   }
-  if (!["start", "finish", "share"].includes(event))
+  if (!["start", "round", "finish", "share"].includes(event))
     throw new ApiError(400, "invalid-request");
   if (typeof body.game !== "string" || !ID.test(body.game))
     throw new ApiError(400, "invalid-request");

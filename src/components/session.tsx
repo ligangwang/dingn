@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { trackAuthEvent } from "@/lib/analytics";
 import { api } from "@/lib/api";
 import { defaultProfile, friendlyError, type Profile } from "@/lib/models";
 import { readProfile, saveProfile } from "@/lib/repository";
@@ -144,6 +145,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             const account = await api<Account>("/api/auth/google", {
               refreshToken: result.user.refreshToken,
             });
+            trackAuthEvent(
+              sdk.getAdditionalUserInfo(result)?.isNewUser
+                ? "sign_up"
+                : "login",
+              "google",
+            );
             await accept(account);
           } finally {
             await sdk.signOut(auth);

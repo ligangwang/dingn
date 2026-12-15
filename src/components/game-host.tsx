@@ -658,6 +658,7 @@ export function GameHost({
       if (round.current === "ended") trackGameEvent("play_again", game.id);
       round.current = "playing";
       trackGameEvent("game_start", game.id);
+      trackGame("round", game.id);
     },
     roundEnded: (outcome) => {
       // A few seconds apart at most, so a game calling it in a loop can't

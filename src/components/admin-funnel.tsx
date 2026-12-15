@@ -16,15 +16,16 @@ const RANGES = [1, 7, 30, 90] as const;
 const COLUMNS: [keyof FunnelRow, string, string][] = [
   ["visitors", "Visitors", "Browsers that visited, once a day each"],
   ["new", "New visitors", "First visit ever"],
-  ["starts", "Game starts", "Games opened"],
-  ["finishes", "Rounds finished", "Only games that report it (Memory so far)"],
+  ["starts", "Games opened", "Games opened"],
+  ["rounds", "Rounds started", "Only games that report this event"],
+  ["finishes", "Rounds finished", "Only games that report this event"],
   ["returning", "Return visits", "Came back on a later day"],
   [
     "returners",
     "Back within a week",
     "Came back within 7 days of their first visit, counted once",
   ],
-  ["shares", "Challenges sent", "Challenge links made"],
+  ["shares", "Challenge links made", "Challenge links made"],
   ["referred", "Referred", "New visitors from a friend's challenge link"],
 ];
 
@@ -76,7 +77,7 @@ function Funnel() {
       <h1>{t("Funnel")}</h1>
       <p className="lede">
         {t(
-          "Where players come from and how far they get: visit, game start, finished round, return visit. Sources come from utm_source or ref in the link, a challenge link, or the site that linked here. Browsers that opted out are not counted, and nothing identifies a player.",
+          "Visits count once per browser per UTC day. Game opens can repeat. Round counts depend on each game's reporting. Sources reflect the first visit. Opted-out browsers are excluded.",
         )}
       </p>
       <div className="digit-tabs" role="group" aria-label={t("Period")}>
@@ -112,16 +113,16 @@ function Funnel() {
               <strong>{n(total.visitors)}</strong> {t("Visitors")}
             </li>
             <li>
-              <strong>{n(total.starts)}</strong> {t("Game starts")}{" "}
-              <small>{rate(total.starts, total.visitors)}</small>
+              <strong>{n(total.starts)}</strong> {t("Games opened")}
             </li>
             <li>
-              <strong>{n(total.finishes)}</strong> {t("Rounds finished")}{" "}
-              <small>{rate(total.finishes, total.starts)}</small>
+              <strong>{n(total.rounds)}</strong> {t("Rounds started")}
             </li>
             <li>
-              <strong>{n(total.returners)}</strong> {t("Back within a week")}{" "}
-              <small>{rate(total.returners, total.new)}</small>
+              <strong>{n(total.finishes)}</strong> {t("Rounds finished")}
+            </li>
+            <li>
+              <strong>{n(total.returners)}</strong> {t("Back within a week")}
             </li>
             <li>
               <strong>{n(total.referred)}</strong> {t("Referred")}{" "}
@@ -174,9 +175,10 @@ function Funnel() {
                 <thead>
                   <tr>
                     <th scope="col">{t("Game")}</th>
-                    <th scope="col">{t("Game starts")}</th>
+                    <th scope="col">{t("Games opened")}</th>
+                    <th scope="col">{t("Rounds started")}</th>
                     <th scope="col">{t("Rounds finished")}</th>
-                    <th scope="col">{t("Challenges sent")}</th>
+                    <th scope="col">{t("Challenge links made")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -184,6 +186,7 @@ function Funnel() {
                     <tr key={game}>
                       <th scope="row">{game}</th>
                       <td>{n(row.starts)}</td>
+                      <td>{n(row.rounds)}</td>
                       <td>{n(row.finishes)}</td>
                       <td>{n(row.shares)}</td>
                     </tr>

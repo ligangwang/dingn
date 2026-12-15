@@ -28,6 +28,7 @@ const ARENAS: { category: Category; className: string }[] = [
 export function Home() {
   const { t, href, locale } = useLocale();
   const catalog = useCatalog();
+  const session = useOptionalSession();
   const gemSurge =
     locale === "en" && catalog?.some((g) => g.id === "gemsurge") ? (
       <Link className="button" href={href(playPath("gemsurge"))}>
@@ -97,6 +98,14 @@ export function Home() {
       <section id="games">
         <div className="mind-heading">
           <h2>{t("Games")}</h2>
+          {session?.ready && !session.user && (
+            <Link
+              className="secondary-button"
+              href={href("/signin/") + "?create=1"}
+            >
+              {t("Create account")}
+            </Link>
+          )}
         </div>
         <div className="arena-grid">
           {ARENAS.map(({ category, className }) => {

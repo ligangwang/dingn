@@ -219,6 +219,7 @@ export type FunnelRow = {
   visitors: number;
   new: number;
   starts: number;
+  rounds: number;
   finishes: number;
   shares: number;
   returning: number;
@@ -231,7 +232,10 @@ export type FunnelReport = {
   to: string;
   total: FunnelRow;
   sources: Record<string, FunnelRow>;
-  games: Record<string, Pick<FunnelRow, "starts" | "finishes" | "shares">>;
+  games: Record<
+    string,
+    Pick<FunnelRow, "starts" | "rounds" | "finishes" | "shares">
+  >;
 };
 
 export async function getFunnel(days: number) {

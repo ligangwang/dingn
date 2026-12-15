@@ -89,6 +89,24 @@ export function landingAttribution(search: string, referrer: string) {
   return { origin, suffix: tags.size ? "?" + tags.toString() : "" };
 }
 
+// Never attach account identifiers, form fields, or provider errors.
+export function trackAuthEvent(
+  event: "signup_submit" | "signup_error" | "sign_up" | "login",
+  method: "email" | "google",
+) {
+  const w = window as AnalyticsWindow;
+  if (
+    !w.dingnAnalyticsPage ||
+    analyticsPage(location.pathname)?.path !== w.dingnAnalyticsPage
+  )
+    return;
+  try {
+    w.gtag?.("event", event, { method, send_to: measurementId });
+  } catch {
+    // Analytics must never interrupt sign-in.
+  }
+}
+
 export type GameEvent =
   "game_open" | "game_start" | "game_complete" | "game_over" | "play_again";
 export function trackGameEvent(event: GameEvent, game: string) {

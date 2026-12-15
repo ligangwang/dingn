@@ -1,6 +1,7 @@
 "use client";
 import { useLocale } from "@/components/locale";
 
+import { trackAuthEvent } from "@/lib/analytics";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -46,15 +47,18 @@ export function SignIn() {
     setError("");
     try {
       if (emailLogin) {
+        if (create) trackAuthEvent("signup_submit", "email");
         if (create && password !== confirm)
           throw Object.assign(new Error("mismatch"), {
             code: "password-mismatch",
           });
         await loginEmail(email, password, create, confirm);
+        trackAuthEvent(create ? "sign_up" : "login", "email");
         setPassword("");
         setConfirm("");
       } else await login();
     } catch (e) {
+      if (emailLogin && create) trackAuthEvent("signup_error", "email");
       setError(friendlyError(e));
     } finally {
       setPending(false);
@@ -69,7 +73,7 @@ export function SignIn() {
         {world ? (
           <>
             <h1>Dingn World</h1>
-            <p>{t("Sign in")}</p>
+            <p>{t(create ? "Create account" : "Sign in")}</p>
           </>
         ) : (
           <>
@@ -78,11 +82,6 @@ export function SignIn() {
               <br />
               {t("Keep your streak.")}
             </h1>
-            <p>
-              {t(
-                "Sign in to play the memory games with words, numbers, and playing cards.",
-              )}
-            </p>
           </>
         )}
         <form
@@ -92,6 +91,22 @@ export function SignIn() {
             if (!pending) void submit(true);
           }}
         >
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setCreate(!create);
+              setConfirm("");
+              setError("");
+            }}
+          >
+            {t(
+              create
+                ? "Already have an account? Sign in"
+                : "New here? Create an account",
+            )}
+          </button>
           <label htmlFor="signin-email">{t("Email")}</label>
           <input
             id="signin-email"
@@ -143,22 +158,6 @@ export function SignIn() {
                 : create
                   ? "Create account"
                   : "Sign in with email",
-            )}
-          </button>
-          <button
-            className="quiet-link"
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              setCreate(!create);
-              setConfirm("");
-              setError("");
-            }}
-          >
-            {t(
-              create
-                ? "Already have an account? Sign in"
-                : "New here? Create an account",
             )}
           </button>
         </form>
