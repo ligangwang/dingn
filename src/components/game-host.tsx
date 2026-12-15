@@ -7,6 +7,7 @@
 // (`embed`, at /embed/<id>/): the game with a slim bar that leads to dingn,
 // always played as a guest. Its links open dingn in a new tab, since the
 // frame belongs to the other site's page.
+import { driveFiles } from "@/lib/drive-cache";
 import {
   courseQuery,
   driveTitle,
@@ -425,6 +426,7 @@ export function GameHost({
       : Promise.resolve(null);
     fetch(
       `/api/games/${id}${requested ? `?v=${encodeURIComponent(requested)}` : ""}`,
+      id === driveId ? { cache: "no-cache" } : undefined,
     )
       .then(async (response) => {
         if (!active) return;
@@ -816,8 +818,36 @@ export function GameHost({
 
   useEffect(() => {
     if (!game) return;
+    const files =
+      game.id === driveId
+        ? driveFiles(
+            game.version,
+            embed || new URLSearchParams(location.search).has("v"),
+          )
+        : null;
     function onMessage(event: MessageEvent) {
       const target = frame.current?.contentWindow;
+      if (
+        files &&
+        target &&
+        event.source === target &&
+        event.data?.type === "dingndrive-file" &&
+        event.ports[0]
+      ) {
+        const port = event.ports[0];
+        port.postMessage("accepted");
+        void files(event.data.file)
+          .then(
+            (data) => {
+              // Multiple requests can share a download.
+              const copy = data.slice(0);
+              port.postMessage(copy, [copy]);
+            },
+            () => port.postMessage(null),
+          )
+          .finally(() => port.close());
+        return;
+      }
       // Only the game's own frame, which runs in an opaque ("null") origin.
       if (!target || event.source !== target || !isGameRequest(event.data))
         return;

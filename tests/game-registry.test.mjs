@@ -2,6 +2,7 @@ import "./kingdom-rules.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { EventEmitter } from "node:events";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -46,6 +47,7 @@ function call(pathname, method = "GET", headers = {}) {
           status: this.status,
           headers: this.headers,
           body: Buffer.concat(chunks).toString(),
+          bytes: Buffer.concat(chunks),
         });
       }
     })();
@@ -407,4 +409,27 @@ test("Dingn Drive inherits ownership, files and review history without a second 
     () => registry.validateManifest(manifest("1.13.0", { id: "scenicsprint" })),
     /dingndrive/,
   );
+});
+
+test("Dingn Drive negotiates gzip without changing the file or byte ranges", async () => {
+  const folder = path.join(dir, "games", "dingndrive", "1.13.0");
+  await mkdir(folder, { recursive: true });
+  const text = "const hello = 1;\n".repeat(4096);
+  await writeFile(path.join(folder, "main.js"), text);
+  const url = "/g/dingndrive/1.13.0/main.js";
+  const accept = { "accept-encoding": "br, gzip, deflate" };
+  const compressed = await call(url, "GET", accept);
+  assert.equal(compressed.headers["Content-Encoding"], "gzip");
+  assert.equal(compressed.headers.Vary, "Accept-Encoding");
+  assert.equal(compressed.headers["Content-Length"], undefined);
+  assert.equal(gunzipSync(compressed.bytes).toString(), text);
+  assert.equal((await call(url, "HEAD", accept)).body, "");
+  for (const encoding of ["identity", "gzip;q=0, br", "gzip;q=0.00"])
+    assert.equal(
+      (await call(url, "GET", { "accept-encoding": encoding })).body,
+      text,
+    );
+  const range = await call(url, "GET", { ...accept, range: "bytes=0-4" });
+  assert.equal(range.status, 206);
+  assert.equal(range.body, "const");
 });
