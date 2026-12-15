@@ -1,4 +1,5 @@
-// Deletes a game's old versions from dingn for good: every published version
+// Publishing keeps two releases per game. The manual incident tool below
+// deletes a game's old versions from dingn for good: every published version
 // older than its live one (but never its beta). A newer upload still waiting
 // for review is left alone.
 // Their files leave the games bucket (`games/<id>/<version>/`) and their
@@ -19,6 +20,7 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { driveId, legacyDriveId } from "../src/data/drive.mjs";
 import {
   bucket,
   compareVersions,
@@ -30,29 +32,24 @@ import {
   VERSION,
 } from "./game-registry.mjs";
 
-const managedGames = new Set([
-  "chromaloop",
-  "crowdrush",
-  "gemsurge",
-  "memory",
-  "rubikscube",
-  "tidehop",
-  "tilezen",
-]);
-
-/** Queue obsolete releases atomically with the new live pointer. */
-export function retainGameReleases(record, now) {
-  if (!managedGames.has(record.id) || refusal(record.id, record)) return record;
+/** Queue obsolete releases in the same transaction as the channel change. */
+export function retainGameReleases(record, now = record.updatedAt) {
+  if (!ID.test(record.id ?? "")) return record;
+  const channels = new Set([record.live, record.beta].filter(Boolean));
+  if (!channels.size) return record;
+  for (const version of channels)
+    if (!VERSION.test(version) || !record.versions?.[version]) return record;
 
   const releases = Object.entries(record.versions).filter(([version]) =>
     VERSION.test(version),
   );
-  const rollbacks = releases
+  // Live and any distinct published beta have priority. A developer's
+  // unreviewed upload isn't a release, even when it is the current beta.
+  const published = releases
     .filter(
       ([version, release]) =>
-        version !== record.live &&
-        !isPreview(record, release) &&
-        !release.rejectReason,
+        version === record.live ||
+        (!isPreview(record, release) && !release.rejectReason),
     )
     .sort(
       ([a, left], [b, right]) =>
@@ -60,14 +57,14 @@ export function retainGameReleases(record, now) {
           left.reviewedAt ?? left.publishedAt ?? "",
         ) || compareVersions(b, a),
     )
-    .slice(0, 2)
     .map(([version]) => version);
-  const kept = new Set([
-    record.live,
-    record.beta,
-    ...rollbacks,
-    ...Object.keys(record.pending ?? {}),
-  ]);
+  const kept = new Set(published.filter((version) => channels.has(version)));
+  for (const version of published) {
+    if (kept.size >= 2) break;
+    kept.add(version);
+  }
+  for (const version of channels) kept.add(version);
+  for (const version of Object.keys(record.pending ?? {})) kept.add(version);
   const obsolete = releases
     .filter(
       ([version, release]) =>
@@ -112,15 +109,14 @@ export async function cleanRetiredGameFiles(
   record,
   remove = deleteVersionFiles,
 ) {
-  if (!managedGames.has(record.id) || !record.pendingPrunedFiles?.length)
-    return;
+  if (!ID.test(record.id ?? "") || !record.pendingPrunedFiles?.length) return;
 
   const tombstones = new Set(leftovers(record));
   const deleted = new Set();
   for (const version of record.pendingPrunedFiles) {
     if (!tombstones.has(version)) continue;
     try {
-      await remove(record.id, version);
+      await remove(storageId(record, version), version);
       deleted.add(version);
     } catch (error) {
       console.error("game release cleanup", record.id, version, error);
@@ -160,13 +156,27 @@ export function refusal(id, record) {
   return null;
 }
 
+// Drive releases published before the rename still live under the old prefix.
+function storageId(record, version) {
+  return record.id === driveId &&
+    (record.versions?.[version]?.fileId === legacyDriveId ||
+      record.prunedLegacyVersions?.includes(version))
+    ? legacyDriveId
+    : record.id;
+}
+
 /** The record without `gone`, their numbers kept in `pruned`. */
 export function pruned(record, gone, now = new Date().toISOString()) {
   const versions = { ...record.versions };
+  const legacy = new Set(record.prunedLegacyVersions ?? []);
+  if (record.id === driveId)
+    for (const version of gone)
+      if (storageId(record, version) === legacyDriveId) legacy.add(version);
   for (const version of gone) delete versions[version];
   return {
     ...record,
     versions,
+    ...(legacy.size ? { prunedLegacyVersions: [...legacy] } : {}),
     pruned: [...new Set([...(record.pruned ?? []), ...gone])].sort(
       compareVersions,
     ),
@@ -199,7 +209,11 @@ export async function pruneGameVersions(
     .sort(compareVersions)
     .join(", ");
   const filesOf = async (version) =>
-    (await files.getFiles({ prefix: `games/${id}/${version}/` }))[0].length;
+    (
+      await files.getFiles({
+        prefix: `games/${storageId(record, version)}/${version}/`,
+      })
+    )[0].length;
   let count = 0;
   for (const version of gone) {
     const n = await filesOf(version);
@@ -236,7 +250,9 @@ export async function pruneGameVersions(
   const listed = new Set([...gone, ...unfinished]);
   for (const version of leftovers(after))
     if (listed.has(version))
-      await files.deleteFiles({ prefix: `games/${id}/${version}/` });
+      await files.deleteFiles({
+        prefix: `games/${storageId(after, version)}/${version}/`,
+      });
   log(`Deleted. ${id} now has: ${Object.keys(after.versions).join(", ")}.`);
   return result;
 }

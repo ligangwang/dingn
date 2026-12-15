@@ -6,6 +6,7 @@ import {
   pruneGameVersions,
   pruned,
   refusal,
+  retainGameReleases,
 } from "../scripts/prune-game-versions.mjs";
 import { addVersion } from "../scripts/game-registry.mjs";
 import { reserveUpload } from "../scripts/developer-games.mjs";
@@ -23,6 +24,61 @@ const record = (extra = {}) => ({
     "1.16.0": {},
   },
   ...extra,
+});
+
+test("each direct publish retains only live and the latest previous publication", () => {
+  let game = null;
+  for (const [index, version] of [
+    "1.0.0",
+    "2.0.0",
+    "1.1.0",
+    "3.0.0",
+  ].entries()) {
+    game = retainGameReleases(
+      addVersion(
+        game,
+        { id: "example", version },
+        {
+          now: new Date(index * 1000).toISOString(),
+        },
+      ),
+    );
+    assert.ok(Object.keys(game.versions).length <= 2);
+    assert.equal(game.live, version);
+  }
+  assert.deepEqual(Object.keys(game.versions), ["1.1.0", "3.0.0"]);
+  assert.deepEqual(game.pruned, ["1.0.0", "2.0.0"]);
+  assert.equal(retainGameReleases(game), game);
+  assert.throws(
+    () => addVersion(game, { id: "example", version: "2.0.0" }),
+    /already published/,
+  );
+});
+
+test("a published beta occupies the second slot, including after rollback", () => {
+  const game = retainGameReleases(record({ live: "1.2.0", beta: "1.9.3" }));
+  assert.deepEqual(Object.keys(game.versions), ["1.2.0", "1.9.3"]);
+  const betaOnly = retainGameReleases(record({ live: null, beta: "1.16.0" }));
+  assert.deepEqual(Object.keys(betaOnly.versions), ["1.15.1", "1.16.0"]);
+});
+
+test("protects pending files and never counts unreviewed uploads as rollbacks", () => {
+  const game = retainGameReleases(
+    record({
+      owner: "dev",
+      beta: "1.17.0",
+      pending: { "1.0.0": true },
+      versions: {
+        "1.0.0": { reviewedAt: "2026-01-01" },
+        "1.1.0": { reviewedAt: "2026-01-02" },
+        "1.2.0": { reviewedAt: "2026-01-03" },
+        "1.16.0": { reviewedAt: "2026-01-04" },
+        "1.17.0": {},
+      },
+    }),
+  );
+  assert.deepEqual(game.pruned, ["1.1.0"]);
+  assert.deepEqual(game.pendingPrunedFiles, ["1.1.0"]);
 });
 
 function fake(start) {

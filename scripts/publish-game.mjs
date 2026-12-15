@@ -23,6 +23,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  cleanRetiredGameFiles,
+  retainGameReleases,
+} from "./prune-game-versions.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -119,9 +123,10 @@ if (setLive || setBeta || listed != null) {
           status: listed ? "listed" : "unlisted",
           updatedAt: new Date().toISOString(),
         };
-      return next;
+      return setLive || setBeta ? retainGameReleases(next) : next;
     })
     .catch((error) => fail(error.message));
+  if (setLive || setBeta) await cleanRetiredGameFiles(record);
   console.log(
     `✓ ${id}: live ${record.live ?? "none"}, beta ${record.beta ?? "none"}, ${record.status} (${where})`,
   );
@@ -130,7 +135,12 @@ if (setLive || setBeta || listed != null) {
 
 // ---- Publishing a new version ----
 const existing = await registry.getRecord(id);
-if (existing?.versions?.[manifest.version] && flag("--if-new")) {
+if (
+  (existing?.versions?.[manifest.version] ||
+    existing?.pruned?.includes(manifest.version)) &&
+  flag("--if-new")
+) {
+  await cleanRetiredGameFiles(existing);
   console.log(`${id} ${manifest.version} is already published; nothing to do.`);
   process.exit(0);
 }
@@ -232,9 +242,10 @@ if (registry.localDir()) {
 const channel = flag("--beta") ? "beta" : "live";
 const record = await registry
   .updateRecord(id, (current) =>
-    registry.addVersion(current, manifest, { channel }),
+    retainGameReleases(registry.addVersion(current, manifest, { channel })),
   )
   .catch((error) => fail(error.message));
+await cleanRetiredGameFiles(record);
 const play = channel === "beta" ? `/play/${id}/?v=beta` : `/play/${id}/`;
 console.log(
   `\n✓ Published ${id} ${manifest.version} as ${channel} (${where}).`,

@@ -362,10 +362,7 @@ export function applyChange(
         (next.status ?? "unlisted") === "unlisted"
       )
         next.status = "listed";
-      return action === "set-live" &&
-        isPreview(record, record.versions[version])
-        ? retainGameReleases(next, now)
-        : next;
+      return retainGameReleases(next, now);
     }
     case "reject": {
       // Sends a developer's upload back with what to change.
@@ -629,7 +626,7 @@ export async function handleAdminGames(
     // And one on the home page.
     if (body.action === "feature-home") await unpinOthersFromHome(updated);
     clearRegistryCache();
-    if (body.action === "set-live")
+    if (body.action === "set-live" || body.action === "set-beta")
       await cleanRetiredGameFiles(updated).catch((error) =>
         console.error("game release cleanup", updated.id, error),
       );

@@ -280,8 +280,15 @@ brings it back, unlisted.
 
 ### Deleting old versions
 
-Published versions are kept, so a release can be rolled back and a link can
-pin one (`?v=1.2.0`). When old versions hold something that must go (files
+Every game keeps **two published versions**. Publishing or moving a live
+or beta channel keeps the live version and the most recently approved
+or published alternative. A separate published beta takes that second
+slot. Uploads awaiting review and transfers still in progress are protected.
+The registry change queues older builds for file deletion. A later publish
+retries any unfinished deletions. A pinned link (`?v=1.2.0`) works only
+while its version is retained.
+
+When old versions hold something that must go (files
 whose licence the game no longer follows, say), delete them for good: run the
 Website workflow by hand with **game** set to the game's id and **migration**
 set to `prune-game-versions-dry-run`, which lists what would go, then
@@ -290,14 +297,6 @@ version older than the live one, files and registry entries, and keeps the
 live version, the beta and any newer upload still waiting for review. Links
 that pin a deleted version stop working, there is no rollback to one, and
 its number can never be published again (`pruned` on the record).
-
-When dingn approves a new Chroma Loop, Crowd Rush, Gem Surge, Memory, Rubik’s
-Cube, Tidehop, or Tile Zen release, it keeps the live build, the two most
-recently approved rollback builds, any builds awaiting review, and any
-separately selected beta. Older versions become unavailable by version URL,
-and their files are deleted. A later approval retries any unfinished file
-deletions. The manual workflow above still supports targeted removal of old
-versions for incidents.
 
 ### Play counts
 

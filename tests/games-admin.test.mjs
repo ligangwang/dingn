@@ -95,7 +95,7 @@ test("admin changes: release, rollback, beta and catalog listing", () => {
   assert.throws(() => admin.applyChange(null, { action: "list" }), /not-found/);
 });
 
-test("a managed game's approval retires old builds and keeps rollback and review files", async () => {
+test("approval keeps just one rollback plus uploads awaiting review for any game", async () => {
   const approved = (reviewedAt) => ({ reviewedAt });
   const versions = {
     "1.0.0": approved("2026-11-20"),
@@ -107,14 +107,14 @@ test("a managed game's approval retires old builds and keeps rollback and review
     "1.6.0": {},
     "1.7.0": {},
   };
-  await registry.updateRecord("memory", () => ({
-    id: "memory",
+  await registry.updateRecord("newgame", () => ({
+    id: "newgame",
     owner: "developer",
     live: "1.4.0",
     beta: "1.6.0",
     versions,
   }));
-  const root = path.join(dir, "games", "memory");
+  const root = path.join(dir, "games", "newgame");
   for (const version of Object.keys(versions)) {
     const folder = path.join(root, version);
     await mkdir(folder, { recursive: true });
@@ -122,21 +122,45 @@ test("a managed game's approval retires old builds and keeps rollback and review
   }
   const release = (version) =>
     call("/api/admin/games/update", {
-      id: "memory",
+      id: "newgame",
       action: "set-live",
       version,
     });
   const result = await release("1.6.0");
   assert.equal(result.status, 200);
   assert.equal(result.body.game.live, "1.6.0");
-  const kept = ["1.1.0", "1.3.0", "1.5.0", "1.6.0", "1.7.0"];
-  const record = await registry.getRecord("memory");
+  const kept = ["1.1.0", "1.5.0", "1.6.0", "1.7.0"];
+  const record = await registry.getRecord("newgame");
   assert.deepEqual(Object.keys(record.versions).sort(), kept);
-  assert.deepEqual(record.pruned, ["1.0.0", "1.2.0", "1.4.0"]);
+  assert.deepEqual(record.pruned, ["1.0.0", "1.2.0", "1.3.0", "1.4.0"]);
   assert.deepEqual(record.pendingPrunedFiles, []);
   assert.deepEqual((await readdir(root)).sort(), kept);
-  assert.equal((await release("1.3.0")).body.game.live, "1.3.0");
+  assert.equal((await release("1.3.0")).status, 400);
+  assert.equal((await release("1.5.0")).body.game.live, "1.5.0");
   assert.deepEqual((await readdir(root)).sort(), kept);
+});
+
+test("Drive retries deletion using the original storage prefix after a rename", async () => {
+  const { retainGameReleases, cleanRetiredGameFiles } =
+    await import("../scripts/prune-game-versions.mjs");
+  const next = await registry.updateRecord("dingndrive", () =>
+    retainGameReleases(
+      registry.currentRecord({
+        id: "scenicsprint",
+        live: "3.0.0",
+        versions: { "1.0.0": {}, "2.0.0": {}, "3.0.0": {} },
+      }),
+    ),
+  );
+  const removed = [];
+  await cleanRetiredGameFiles(next, async (id, version) =>
+    removed.push([id, version]),
+  );
+  assert.deepEqual(removed, [["scenicsprint", "1.0.0"]]);
+  assert.deepEqual(
+    (await registry.getRecord("dingndrive")).pendingPrunedFiles,
+    [],
+  );
 });
 
 test("a later approval retries only the files still queued for deletion", async () => {
