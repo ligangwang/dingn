@@ -10,6 +10,7 @@
 //   the Admin SDK (firestore.rules deny every browser read and write).
 // - Local: set GAMES_LOCAL_DIR and the registry is `<dir>/registry.json`, with
 //   game files under `<dir>/games/<id>/<version>/`.
+import { createGzip } from "node:zlib";
 import { currentId, driveId, legacyDriveId } from "../src/data/drive.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -836,6 +837,43 @@ export function parseRange(header, size) {
   return { start, end };
 }
 
+// Only change transfer encoding. Published bytes, hashes and byte ranges
+// (including pinned versions) keep their original representation.
+function sendGameFile(req, res, id, file, status, headers, source) {
+  const compressible = id === driveId && /\.(js|mjs|glb)$/.test(file);
+  const gzip =
+    compressible &&
+    status === 200 &&
+    !req.headers.range &&
+    Number(headers["Content-Length"]) >= 4096 &&
+    String(req.headers["accept-encoding"] ?? "")
+      .split(",")
+      .some((part) => {
+        const match = /^gzip(?:\s*;\s*q=(1(?:\.0{0,3})?|0?\.\d{1,3}))?$/i.exec(
+          part.trim(),
+        );
+        return match && Number(match[1] ?? 1) > 0;
+      });
+  if (compressible) headers.Vary = "Accept-Encoding";
+  if (gzip) {
+    headers["Content-Encoding"] = "gzip";
+    delete headers["Content-Length"];
+  }
+  res.writeHead(status, headers);
+  if (req.method === "HEAD") {
+    source?.resume();
+    return res.end();
+  }
+  const body = gzip ? source.pipe(createGzip()) : source;
+  source.on("error", () => res.destroy());
+  if (gzip) body.on("error", () => res.destroy());
+  res.on("close", () => {
+    source.destroy();
+    if (gzip) body.destroy();
+  });
+  body.pipe(res);
+}
+
 async function serveGameFile(req, res, pathname) {
   const parsed = parseGamePath(pathname);
   if (!parsed) {
@@ -891,9 +929,15 @@ async function serveGameFile(req, res, pathname) {
       headers["Content-Range"] = `bytes ${range.start}-${range.end}/${size}`;
       headers["Content-Length"] = String(range.end - range.start + 1);
     } else headers["Content-Length"] = String(size);
-    res.writeHead(range ? 206 : 200, headers);
-    if (req.method === "HEAD") return res.end();
-    createReadStream(target, range ?? {}).pipe(res);
+    sendGameFile(
+      req,
+      res,
+      id,
+      file,
+      range ? 206 : 200,
+      headers,
+      req.method === "HEAD" ? null : createReadStream(target, range ?? {}),
+    );
     return;
   }
   // The bucket is publicly readable (published games are public anyway), so
@@ -944,9 +988,9 @@ async function serveGameFile(req, res, pathname) {
           headers["Content-Length"] = response.headers["content-length"];
         if (status === 206 && response.headers["content-range"])
           headers["Content-Range"] = response.headers["content-range"];
-        res.writeHead(status, headers);
-        response.on("error", () => res.destroy());
-        response.pipe(res).on("finish", resolve);
+        res.once("finish", resolve);
+        res.once("close", resolve);
+        sendGameFile(req, res, id, file, status, headers, response);
       },
     );
     upstream.setTimeout(15000, () =>
