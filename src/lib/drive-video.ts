@@ -1,8 +1,9 @@
+import { currentId, driveId } from "../data/drive.mjs";
 // Keep the iframe sandbox intact. Only a local, user-initiated video save
 // is supported. Never use a game-supplied URL or filename in the host.
 export async function driveVideoType(gameId: string, file: unknown) {
   if (
-    gameId !== "scenicsprint" ||
+    currentId(gameId) !== driveId ||
     !(file instanceof Blob) ||
     file.size < 16 ||
     file.size > 384 * 1024 * 1024
@@ -46,7 +47,7 @@ export async function saveDriveVideo(gameId: string, file: unknown) {
     file.slice(0, file.size, "video/" + extension),
   );
   link.href = url;
-  link.download = "Scenic-Sprint-" + Date.now() + "." + extension;
+  link.download = "Dingn-Drive-" + Date.now() + "." + extension;
   try {
     link.click();
   } finally {

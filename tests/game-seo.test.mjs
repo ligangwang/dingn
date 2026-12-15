@@ -1,3 +1,9 @@
+import {
+  courseQuery,
+  driveTitle,
+  destinations,
+  driveSlug,
+} from "../src/data/drive.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LOCALES } from "../scripts/i18n.mjs";
@@ -354,15 +360,87 @@ test("the embedded player's page names its game and points at the game's page", 
   assert.equal(embedPageHtml(page, null, "en"), page);
 });
 
-test("play pages link to game assets and Scenic Sprint opens its own collection", () => {
+test("play pages link to game assets and Dingn Drive opens its own collection", () => {
   assert.ok(
     gamePageHtml(page, game(), "en").includes(
       'href="https://assets.dingn.com/?game=crowdrush"',
     ),
   );
-  const sprint = gamePageHtml(page, game({ id: "scenicsprint" }), "zh-CN");
+  const sprint = gamePageHtml(page, game({ id: "dingndrive" }), "zh-CN");
   assert.ok(
-    sprint.includes('href="https://assets.dingn.com/?game=scenicsprint"'),
+    sprint.includes('href="https://assets.dingn.com/?game=dingndrive"'),
   );
   assert.ok(sprint.includes("购买游戏素材"));
+});
+
+test("Dingn Drive canonical, previews and sitemap use one slug in every language", async () => {
+  const { retiredRedirect } = await import("../scripts/locale-redirect.mjs");
+  const drive = game({ id: "dingndrive" });
+  const xml = sitemapWithGames("<urlset></urlset>", [drive]);
+  const titles = new Set();
+  for (const { lang, path } of LOCALES) {
+    const base = path + "/play/dingndrive/";
+    const tail = "?c=Xq3v9TzK1bWm&r=123&v=beta&x=a%2Bb#drive";
+    for (const slash of ["", "/"])
+      assert.equal(
+        retiredRedirect(path + "/play/scenicsprint" + slash + tail),
+        base + tail,
+      );
+    assert.equal(retiredRedirect(base), null);
+    const html = gamePageHtml(page, drive, lang);
+    const title = driveTitle(drive.id, lang);
+    titles.add(title);
+    assert.ok(html.includes("<title>" + title + "</title>"));
+    assert.ok(
+      html.includes('rel="canonical" href="https://dingn.com' + base + '"'),
+    );
+    assert.ok(html.includes('property="og:title" content="Dingn Drive"'));
+    assert.ok(
+      html.includes(
+        'hrefLang="x-default" href="https://dingn.com/play/dingndrive/"',
+      ),
+    );
+    assert.ok(xml.includes("<loc>https://dingn.com" + base + "</loc>"));
+    assert.ok(!xml.includes("scenicsprint"));
+  }
+  assert.equal(titles.size, LOCALES.length);
+  assert.equal(courseQuery(drive.id, "?course=city"), "?course=city");
+  assert.equal(courseQuery(drive.id, "?course=city&c=abc"), "");
+  assert.equal(courseQuery(drive.id, "?course=unknown"), "");
+  assert.equal(courseQuery("memory", "?course=city"), "");
+});
+
+test("only registered destinations get independent landing pages", () => {
+  const drive = game({ id: "dingndrive" });
+  const slug = "dingndrive/test-city";
+  assert.equal(driveSlug("/play/" + slug + "/"), undefined);
+  destinations.fixture = {
+    slug,
+    courses: ["loop"],
+    titles: { en: "Test City" },
+    description: { en: "Test road" },
+  };
+  try {
+    assert.equal(driveSlug("/play/" + slug + "/"), slug);
+    assert.equal(
+      courseQuery(slug, "?course=loop"),
+      "?destination=test-city&course=loop",
+    );
+    const html = gamePageHtml(page, drive, "en", [], null, slug);
+    assert.ok(
+      html.includes("Test City | Dingn Drive") && html.includes("Test road"),
+    );
+    assert.ok(
+      html.includes(
+        'rel="canonical" href="https://dingn.com/play/' + slug + '/"',
+      ),
+    );
+    assert.ok(
+      sitemapWithGames("<urlset></urlset>", [drive]).includes(
+        "/play/" + slug + "/",
+      ),
+    );
+  } finally {
+    delete destinations.fixture;
+  }
 });

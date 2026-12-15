@@ -1,3 +1,4 @@
+import { currentId, legacyDriveId, driveId } from "../data/drive.mjs";
 import { pick, type Locale } from "@/lib/i18n";
 // The game catalog: every listed game with an approved live version, from
 // GET /api/games (scripts/game-registry.mjs). Each game names its category in
@@ -174,7 +175,7 @@ export function playerProgress(
 ): Record<string, GameProgress> {
   const result: Record<string, GameProgress> = {};
   const entry = (id: string) =>
-    (result[id] ??= { badges: 0, level: null, lastAt: null });
+    (result[currentId(id)] ??= { badges: 0, level: null, lastAt: null });
   for (const badge of wallet?.badges ?? []) {
     const p = entry(badge.game);
     p.badges++;
@@ -183,6 +184,11 @@ export function playerProgress(
   for (const [field, value] of Object.entries(account ?? {})) {
     const match = /^game_progress_([a-z][a-z0-9]{1,30})$/.exec(field);
     if (!match || typeof value !== "string") continue;
+    if (
+      match[1] === legacyDriveId &&
+      typeof account?.["game_progress_" + driveId] === "string"
+    )
+      continue;
     let level: unknown = null;
     try {
       level = (JSON.parse(value) as { level?: unknown } | null)?.level;

@@ -2,6 +2,7 @@
 // its sandboxed frame sends requests; this answers them for that one game.
 // Everything a game sends is untrusted: keys, sizes and methods are checked
 // here, and a game can only reach its own storage and progress.
+import { persistentId } from "../data/drive.mjs";
 import type { Locale } from "./i18n";
 import { saveDriveVideo } from "./drive-video";
 import {
@@ -188,7 +189,9 @@ export function accountProgress(
   gameId: string,
   account: Record<string, unknown> | null | undefined,
 ): string | null {
-  const value = account?.[progressField(gameId)];
+  const value =
+    account?.[progressField(gameId)] ??
+    account?.[progressField(persistentId(gameId))];
   return typeof value === "string" ? value : null;
 }
 
@@ -251,7 +254,11 @@ async function answer(
       return null;
     case "storage.get": {
       const k = key(request.params);
-      return decode(ctx.storage?.getItem(storageKey(ctx.gameId, k)) ?? null);
+      return decode(
+        ctx.storage?.getItem(storageKey(ctx.gameId, k)) ??
+          ctx.storage?.getItem(storageKey(persistentId(ctx.gameId), k)) ??
+          null,
+      );
     }
     case "storage.set": {
       const k = key(request.params);

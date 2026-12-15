@@ -2,6 +2,7 @@
 // Below a game: where it sits on dingn (breadcrumbs), what it is, and more
 // games from its category. The server fills the same in while the game
 // loads (gamePageHtml in scripts/game-seo.mjs), for crawlers.
+import { driveId } from "../data/drive.mjs";
 import { BagIcon } from "./icons";
 import { pick } from "@/lib/i18n";
 import Link from "next/link";
@@ -71,7 +72,7 @@ const featured = [
 
 export function GameAssets({ gameId }: { gameId: string }) {
   const { t } = useLocale();
-  const sprint = gameId === "scenicsprint";
+  const drive = gameId === driveId;
   const href = world + "?game=" + encodeURIComponent(gameId);
   return (
     <div className="play-market">
@@ -84,7 +85,7 @@ export function GameAssets({ gameId }: { gameId: string }) {
         <BagIcon size={18} /> {t("Buy Game Assets")}{" "}
         <span aria-hidden="true">↗</span>
       </a>
-      {sprint &&
+      {drive &&
         featured.map(([id, name]) => (
           <a
             className="play-model"

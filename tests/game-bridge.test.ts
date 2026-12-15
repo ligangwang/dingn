@@ -493,3 +493,28 @@ test("a game gets the player's language when it speaks it, English otherwise", (
   assert.equal(gameLocale("zh-CN", ["en", "es"]), "en");
   assert.equal(gameLocale("ja", ["en", "zh-CN", "ja"]), "ja");
 });
+
+test("Dingn Drive falls back to device and account saves until the next write", async () => {
+  const { ctx, store } = context(false);
+  ctx.gameId = "dingndrive";
+  store.set("dingn.game.scenicsprint.best", "123");
+  const best = async () => {
+    const reply = await handleGameRequest(
+      ask("storage.get", { key: "best" }),
+      ctx,
+    );
+    return reply && "result" in reply && reply.result;
+  };
+  assert.equal(await best(), 123);
+  store.set("dingn.game.dingndrive.best", "456");
+  assert.equal(await best(), 456);
+  const old = { game_progress_scenicsprint: '{"level":4}' };
+  assert.equal(
+    accountProgress(ctx.gameId, old),
+    old.game_progress_scenicsprint,
+  );
+  assert.equal(
+    accountProgress(ctx.gameId, { ...old, game_progress_dingndrive: "{}" }),
+    "{}",
+  );
+});

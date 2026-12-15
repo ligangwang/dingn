@@ -10,6 +10,7 @@
 //   the Admin SDK (firestore.rules deny every browser read and write).
 // - Local: set GAMES_LOCAL_DIR and the registry is `<dir>/registry.json`, with
 //   game files under `<dir>/games/<id>/<version>/`.
+import { currentId, driveId, legacyDriveId } from "../src/data/drive.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import https from "node:https";
@@ -206,6 +207,7 @@ export function validateManifest(raw) {
     problems.push(
       "id must be 2-31 lowercase letters or digits, starting with a letter",
     );
+  if (m.id === legacyDriveId) problems.push("Use dingndrive for new releases");
   if (!VERSION.test(m.version ?? ""))
     problems.push('version must look like "1.2.3"');
   for (const lang of ["en", "zh"]) {
@@ -328,7 +330,20 @@ export function resolveVersion(record, requested) {
   if (requested === "beta") version = record.beta || record.live;
   else if (requested && VERSION.test(requested)) version = requested;
   if (!version || !published[version]) return null;
-  return { version, ...published[version] };
+  const live = { version, ...published[version] };
+  if (currentId(record.id) === driveId && live.title?.en !== "Dingn Drive") {
+    live.title = Object.fromEntries(
+      Object.keys(live.title ?? { en: "", zh: "" }).map((lang) => [
+        lang,
+        "Dingn Drive",
+      ]),
+    );
+    live.description = {
+      ...live.description,
+      en: "Drive across the Golden Gate Bridge and explore San Francisco in a free 3D driving simulator. Enjoy scenic drives, sunset views and time trials. No download required.",
+    };
+  }
+  return live;
 }
 
 /** True for an outside developer's version that was never made live. */
@@ -401,17 +416,45 @@ async function readLocal() {
   }
 }
 
+// Immutable releases stay in their original bucket folders. The first
+// registry write moves the whole record, including owner and review history,
+// in the same transaction as the edit.
+export function currentRecord(record) {
+  if (record?.id !== legacyDriveId) return record;
+  return {
+    ...record,
+    id: driveId,
+    versions: Object.fromEntries(
+      Object.entries(record.versions ?? {}).map(([version, data]) => [
+        version,
+        { ...data, fileId: legacyDriveId },
+      ]),
+    ),
+  };
+}
+
 export async function getRecord(id) {
   if (!ID.test(id)) return null;
-  if (localDir()) return (await readLocal())[id] ?? null;
-  const snap = await (await firestore()).collection("games").doc(id).get();
-  return snap.exists ? snap.data() : null;
+  id = currentId(id);
+  const local = localDir() ? await readLocal() : null;
+  const lookup = async (key) =>
+    local
+      ? local[key]
+      : (await (await firestore()).collection("games").doc(key).get()).data();
+  return currentRecord(
+    (await lookup(id)) ??
+      (id === driveId ? await lookup(legacyDriveId) : null) ??
+      null,
+  );
 }
 
 export async function listRecords() {
-  if (localDir()) return Object.values(await readLocal());
-  const snap = await (await firestore()).collection("games").get();
-  return snap.docs.map((d) => d.data());
+  const records = localDir()
+    ? Object.values(await readLocal())
+    : (await (await firestore()).collection("games").get()).docs.map((d) =>
+        d.data(),
+      );
+  return records.map(currentRecord);
 }
 
 /**
@@ -419,10 +462,14 @@ export async function listRecords() {
  * transaction, so two publishes at once cannot lose each other's versions.
  */
 export async function updateRecord(id, change) {
+  id = currentId(id);
   if (!ID.test(id)) throw new Error(`Invalid game id "${id}"`);
   if (localDir()) {
     const all = await readLocal();
-    all[id] = change(all[id] ?? null);
+    const old = id === driveId && all[legacyDriveId];
+    if (old && all[id]) throw Error("Conflicting Dingn Drive records");
+    all[id] = change(currentRecord(all[id] ?? (old || null)));
+    if (old) delete all[legacyDriveId];
     await mkdir(localDir(), { recursive: true });
     await writeFile(
       path.join(localDir(), "registry.json"),
@@ -434,7 +481,16 @@ export async function updateRecord(id, change) {
   const ref = db.collection("games").doc(id);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const next = change(snap.exists ? snap.data() : null);
+    const old =
+      id === driveId
+        ? await tx.get(db.collection("games").doc(legacyDriveId))
+        : null;
+    if (old?.exists && snap.exists)
+      throw Error("Conflicting Dingn Drive records");
+    const next = change(
+      currentRecord(snap.exists ? snap.data() : (old?.data() ?? null)),
+    );
+    if (old?.exists) tx.delete(old.ref);
     tx.set(ref, next);
     return next;
   });
@@ -789,7 +845,9 @@ async function serveGameFile(req, res, pathname) {
   }
   const { id, version, file } = parsed;
   const embedded = fromEmbeddedPlayer(req.headers, id);
-  if ((await cachedRecord(id))?.status === "removed") {
+  const record = await cachedRecord(id);
+  const fileId = record?.versions?.[version]?.fileId ?? id;
+  if (record?.status === "removed") {
     res.writeHead(404, {
       "Content-Type": "text/plain",
       "Cache-Control": "no-store",
@@ -808,7 +866,7 @@ async function serveGameFile(req, res, pathname) {
     return;
   }
   if (localDir()) {
-    const root = path.join(localDir(), "games", id, version);
+    const root = path.join(localDir(), "games", fileId, version);
     const target = path.resolve(root, file);
     if (
       !target.startsWith(root + path.sep) ||
@@ -840,7 +898,7 @@ async function serveGameFile(req, res, pathname) {
   }
   // The bucket is publicly readable (published games are public anyway), so
   // the server only relays the files under its own domain.
-  const objectPath = ["games", id, version, ...file.split("/")]
+  const objectPath = ["games", fileId, version, ...file.split("/")]
     .map(encodeURIComponent)
     .join("/");
   await new Promise((resolve) => {

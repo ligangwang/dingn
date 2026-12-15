@@ -13,6 +13,7 @@
 // A game uploaded this way belongs to the developer who first uploaded its
 // id: `owner` on the registry record. Nobody else can upload to it, and games
 // published from the repository (which have no owner) cannot be uploaded to.
+import { currentId } from "../src/data/drive.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -184,7 +185,10 @@ const DAY_MS = 86_400_000;
  * the same time cannot get past the limits together.
  */
 export function takeQuota(quota, owned, manifest, developer, now = Date.now()) {
-  const games = new Set([...(quota?.games ?? []), ...owned.map((r) => r.id)]);
+  const games = new Set([
+    ...(quota?.games ?? []).map(currentId),
+    ...owned.map((r) => r.id),
+  ]);
   if (!games.has(manifest.id) && games.size >= LIMITS.games)
     throw new UploadError(403, "too-many-games", String(LIMITS.games));
   // A developer's first quota record starts from their uploads so far.

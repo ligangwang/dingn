@@ -1,3 +1,4 @@
+import { driveId, destination } from "../src/data/drive.mjs";
 import { worldPreference } from "./world-preference.mts";
 import { handleApi } from "./api.mjs";
 import { handleBilling } from "./billing.mjs";
@@ -273,16 +274,16 @@ http
     let target;
     // Every published game shares the one exported player page.
     const play = new RegExp(
-      `^\\/(?:(${PREFIXES})\\/)?play\\/[a-z][a-z0-9]{1,30}\\/?$`,
+      `^\\/(?:(${PREFIXES})\\/)?play\\/([a-z][a-z0-9]{1,30}(?:\\/[a-z0-9-]+)?)\\/?$`,
     ).exec(pathname);
-    if (play) {
+    if (play && (!play[2].includes("/") || destination(play[2]))) {
       if (!pathname.endsWith("/")) {
         const url = new URL(req.url, "http://localhost");
         res.writeHead(308, { Location: pathname + "/" + url.search });
         res.end();
         return;
       }
-      const id = pathname.split("/").filter(Boolean).at(-1);
+      const id = destination(play[2]) ? driveId : play[2];
       void sendFilled(
         res,
         path.join(root, play[1] ?? "", "play", "index.html"),
@@ -301,6 +302,7 @@ http
             localeOfPrefix(play[1]),
             games,
             challenge,
+            play[2],
           );
         },
       ).catch(() => {

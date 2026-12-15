@@ -3,6 +3,7 @@
 // writes them to Firestore `gameStats/{id}` about once a minute, as a total
 // and one count per day (UTC). Developers see their games' counts on
 // /developers/games/ and admins on /admin/games/.
+import { currentId, persistentId } from "../src/data/drive.mjs";
 import { ApiError, readBody, throttle, validateOrigin } from "./api.mjs";
 import { ID, VERSION, cachedRecord, publicGame } from "./game-registry.mjs";
 import { getDoc, incrementDoc, listDocs } from "./platform-store.mjs";
@@ -14,7 +15,7 @@ const pending = new Map();
 const day = (date) => date.toISOString().slice(0, 10);
 
 export function recordPlay(id, now = new Date()) {
-  const key = `${id}|${day(now)}`;
+  const key = `${persistentId(id)}|${day(now)}`;
   pending.set(key, (pending.get(key) ?? 0) + 1);
 }
 
@@ -37,7 +38,7 @@ export async function flushPlays() {
       console.error("game stats", id, error);
       for (const [name, n] of Object.entries(counts))
         if (name.startsWith("days.")) {
-          const key = `${id}|${name.slice(5)}`;
+          const key = `${persistentId(id)}|${name.slice(5)}`;
           pending.set(key, (pending.get(key) ?? 0) + n);
         }
     }
@@ -64,13 +65,13 @@ export function summarize(doc, now = new Date()) {
 }
 
 export async function playsFor(id) {
-  return summarize(await getDoc("gameStats", id));
+  return summarize(await getDoc("gameStats", persistentId(id)));
 }
 
 export async function allPlays() {
   const result = {};
   for (const doc of await listDocs("gameStats"))
-    result[doc.id] = summarize(doc);
+    result[currentId(doc.id)] = summarize(doc);
   return result;
 }
 

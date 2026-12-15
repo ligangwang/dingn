@@ -270,7 +270,7 @@ export async function shareCard(id, locale, find = findChallenge) {
           challenge,
           title,
           locale,
-          cover: await coverOf(challenge.game, live),
+          cover: await coverOf(live.fileId ?? challenge.game, live),
         }),
       ))();
     keep(cards, key, drawn, 60);

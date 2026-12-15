@@ -7,6 +7,13 @@
 // (`embed`, at /embed/<id>/): the game with a slim bar that leads to dingn,
 // always played as a guest. Its links open dingn in a new tab, since the
 // frame belongs to the other site's page.
+import {
+  courseQuery,
+  driveTitle,
+  currentId,
+  driveSlug,
+  driveId,
+} from "../data/drive.mjs";
 import { pick, stripLocale } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -155,10 +162,11 @@ function rewardError(error: unknown) {
  * same under a language's prefix (/es/play/<id>/).
  */
 export function gameIdFromPath(pathname: string) {
-  return (
+  if (driveSlug(stripLocale(pathname))) return driveId;
+  return currentId(
     /^\/(?:play|embed)\/([a-z][a-z0-9]{1,30})\/?$/.exec(
       stripLocale(pathname),
-    )?.[1] ?? ""
+    )?.[1] ?? "",
   );
 }
 
@@ -523,8 +531,13 @@ export function GameHost({
   }, [uid, challenge]);
   useEffect(() => {
     // As the server titles the page (gameTitle in scripts/game-seo.mjs).
-    if (title) document.title = `${t(`${title} – Play free online`)} · dingn`;
-  }, [title]);
+    if (title)
+      document.title =
+        driveTitle(
+          driveSlug(stripLocale(location.pathname)) ?? game?.id,
+          locale,
+        ) ?? `${t(`${title} – Play free online`)} · dingn`;
+  }, [title, game?.id, locale, t]);
 
   const user = session?.user ?? null;
   const player: Player = {
@@ -705,7 +718,9 @@ export function GameHost({
           );
         const owns = (item: string) =>
           tried.current.has(item) ||
-          wallet.items.some((i) => i.game === game.id && i.id === item);
+          wallet.items.some(
+            (i) => currentId(i.game) === game.id && i.id === item,
+          );
         if (owns(id)) return { new: false, coins: 0 };
         if (def.requires && !owns(def.requires))
           throw new BridgeError(
@@ -775,13 +790,17 @@ export function GameHost({
           title: pick(i.title, locale),
           owned:
             tried.current.has(i.id) ||
-            !!wallet?.items.some((o) => o.game === game.id && o.id === i.id),
+            !!wallet?.items.some(
+              (o) => currentId(o.game) === game.id && o.id === i.id,
+            ),
         }));
       },
       list: async () => {
         const wallet = user ? await loadWallet(user.uid) : null;
         const earned = new Set(
-          wallet?.badges.filter((b) => b.game === game.id).map((b) => b.id),
+          wallet?.badges
+            .filter((b) => currentId(b.game) === game.id)
+            .map((b) => b.id),
         );
         return (game.badges ?? []).map((b) => ({
           id: b.id,
@@ -980,7 +999,14 @@ export function GameHost({
         {!loaded && <p className="play-status">{t("Loading game…")}</p>}
         <iframe
           ref={frame}
-          src={state.game.url + gameHash(location.hash)}
+          src={
+            state.game.url +
+            courseQuery(
+              driveSlug(stripLocale(location.pathname)) ?? state.game.id,
+              location.search,
+            ) +
+            gameHash(location.hash)
+          }
           title={title}
           sandbox={SANDBOX}
           allow={EMBED_ALLOW}
