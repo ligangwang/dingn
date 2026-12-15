@@ -109,7 +109,11 @@ export function trackAuthEvent(
 
 export type GameEvent =
   "game_open" | "game_start" | "game_complete" | "game_over" | "play_again";
-export function trackGameEvent(event: GameEvent, game: string) {
+export function trackGameEvent(
+  event: GameEvent | import("./game-bridge").DriveEvent,
+  game: string,
+  metrics?: Record<string, number>,
+) {
   const w = window as AnalyticsWindow;
   const path = w.dingnAnalyticsPage;
   if (
@@ -121,6 +125,7 @@ export function trackGameEvent(event: GameEvent, game: string) {
   )
     return;
   w.gtag?.("event", event, {
+    ...metrics,
     played_game_id: persistentId(game),
     send_to: measurementId,
   });

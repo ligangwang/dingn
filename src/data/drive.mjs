@@ -54,5 +54,16 @@ export function courseQuery(slug, search) {
   if (page.slug !== driveId) query.set("destination", page.slug.split("/")[1]);
   const course = params.get("course");
   if (page.courses.includes(course)) query.set("course", course);
+  const at = params.get("at");
+  if (
+    page.slug === driveId &&
+    page.courses.includes(course) &&
+    /^\d{1,5}$/.test(at)
+  ) {
+    query.set("at", at);
+    const light = params.get("light");
+    if (["day", "sunset", "night"].includes(light)) query.set("light", light);
+    if (params.get("fog") === "1") query.set("fog", "1");
+  }
   return query.size ? "?" + query : "";
 }

@@ -240,6 +240,8 @@ export type DingnGame = {
   roundEnded(outcome?: "complete" | "lost"): void;
   /** Call when the player begins a round, including a replay. */
   roundStarted(): void;
+  /** Reserved for Dingn Drive. */
+  driveEvent(name: string, metrics?: Record<string, number>): void;
   /** Sends the player to sign in at once. They come back to the game. */
   requestSignIn(): void;
   /**

@@ -78,6 +78,15 @@ export function retiredRedirect(requestUrl) {
   const bare = english
     ? url.pathname.slice(3) || "/"
     : stripLocale(url.pathname);
+  const city = "/play/dingndrive/san-francisco";
+  const drivePath = bare.replace(/\/$/, "");
+  if (drivePath === city || drivePath === city + "/golden-gate-bridge") {
+    if (drivePath !== city && !url.searchParams.has("c"))
+      url.searchParams.set("course", "bridge");
+    const next =
+      url.pathname.slice(0, -bare.length) + "/play/dingndrive/" + url.search;
+    return (localizedRedirect(next) ?? next) + url.hash;
+  }
   const section = bare.startsWith("/embed/") ? "/embed/" : "/play/";
   if (
     bare === section + legacyDriveId ||

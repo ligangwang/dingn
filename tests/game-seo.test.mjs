@@ -444,3 +444,25 @@ test("only registered destinations get independent landing pages", () => {
     delete destinations.fixture;
   }
 });
+
+test("localized Drive links and validated scenic settings", async () => {
+  const { retiredRedirect } = await import("../scripts/locale-redirect.mjs");
+  for (const { path } of LOCALES) {
+    const base = path + "/play/dingndrive/";
+    const city = base + "san-francisco/";
+    assert.equal(retiredRedirect(city), base);
+    const bridge = city + "golden-gate-bridge/";
+    assert.equal(
+      retiredRedirect(bridge + "?at=50#view"),
+      base + "?at=50&course=bridge#view",
+    );
+    assert.equal(retiredRedirect(bridge + "?c=abc"), base + "?c=abc");
+  }
+  const scenic = "?course=bridge&at=15&light=sunset&fog=1";
+  assert.equal(courseQuery("dingndrive", scenic + "&extra=foo"), scenic);
+  assert.equal(courseQuery("dingndrive", scenic + "&c=abc"), "");
+  assert.equal(
+    courseQuery("dingndrive", "?course=city&at=-1&light=night"),
+    "?course=city",
+  );
+});

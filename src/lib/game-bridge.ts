@@ -2,7 +2,7 @@
 // its sandboxed frame sends requests; this answers them for that one game.
 // Everything a game sends is untrusted: keys, sizes and methods are checked
 // here, and a game can only reach its own storage and progress.
-import { persistentId } from "../data/drive.mjs";
+import { driveId, persistentId } from "../data/drive.mjs";
 import type { Locale } from "./i18n";
 import { saveDriveVideo } from "./drive-video";
 import {
@@ -10,6 +10,26 @@ import {
   validChallenge,
   type Challenge,
 } from "@/data/challenge.mjs";
+
+const driveEvents = [
+  "destination_view",
+  "world_load_started",
+  "world_load_completed",
+  "world_load_failed",
+  "driving_started",
+  "driving_30_seconds",
+  "driving_60_seconds",
+  "driving_180_seconds",
+  "route_completed",
+  "route_restarted",
+  "destination_shared",
+  "challenge_created",
+  "challenge_accepted",
+  "photo_shared",
+  "player_returned",
+  "driving_session",
+] as const;
+export type DriveEvent = (typeof driveEvents)[number];
 
 export const PROTOCOL = 1;
 /** Largest stored value or progress save, as JSON. */
@@ -97,6 +117,7 @@ export type BridgeContext = {
   challengeResult?: (score: number) => Promise<ChallengeOutcome>;
   /** The game finished a round (for the play statistics). */
   roundEnded?: (outcome: "complete" | "lost") => void;
+  driveEvent?: (name: DriveEvent, metrics: Record<string, number>) => void;
   roundStarted?: () => void;
   /**
    * Coins and badges (src/lib/rewards.ts). `unlock` records a badge for the
@@ -404,6 +425,26 @@ async function answer(
           "This page was not opened from a challenge.",
         );
       return ctx.challengeResult(score);
+    }
+    case "drive.event": {
+      const name = driveEvents.find((event) => event === request.params?.name);
+      if (ctx.gameId !== driveId || !name) return null;
+      const raw = request.params?.metrics;
+      const metrics: Record<string, number> = {};
+      if (raw && typeof raw === "object") {
+        for (const key of ["load_ms", "fps", "seconds", "cores"]) {
+          const value = (raw as Record<string, unknown>)[key];
+          if (
+            typeof value === "number" &&
+            Number.isInteger(value) &&
+            value >= 0 &&
+            value <= 3600000
+          )
+            metrics[key] = value;
+        }
+      }
+      ctx.driveEvent?.(name, metrics);
+      return null;
     }
     case "roundStarted":
       ctx.roundStarted?.();

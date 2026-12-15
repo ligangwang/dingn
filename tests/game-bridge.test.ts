@@ -518,3 +518,18 @@ test("Dingn Drive falls back to device and account saves until the next write", 
     "{}",
   );
 });
+
+test("Drive metrics exclude unknown events, other games and arbitrary fields", async () => {
+  const { ctx, calls } = context(false);
+  ctx.driveEvent = (name, metrics) =>
+    calls.push(name + JSON.stringify(metrics));
+  const event = ask("drive.event", {
+    name: "driving_started",
+    metrics: { fps: 52, seconds: -1, cores: Infinity, uid: "abc" },
+  });
+  await handleGameRequest(event, ctx);
+  ctx.gameId = "dingndrive";
+  await handleGameRequest(ask("drive.event", { name: "other" }), ctx);
+  await handleGameRequest(event, ctx);
+  assert.deepEqual(calls, ['driving_started{"fps":52}']);
+});
