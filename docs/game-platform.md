@@ -358,7 +358,8 @@ await dingn.progress.save({ level: 3 }); // the player's account (signed in only
 await dingn.rewards.unlock("level-10"); // a badge from game.json
 dingn.requestSignIn();
 dingn.ready(); // hides the loading screen
-dingn.roundEnded(); // a round was played to the end (play statistics)
+dingn.roundStarted(); // when play begins, including on retry
+dingn.roundEnded(); // a completed round, or use dingn.roundEnded("lost") for a loss
 ```
 
 ### Asking the player to sign in

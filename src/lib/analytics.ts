@@ -63,6 +63,49 @@ type AnalyticsWindow = Window & {
   dingnAnalyticsStarted?: boolean;
   dingnAnalyticsPage?: string;
 };
+
+// Keep attribution on the initial hit only. Never forward the referring
+// path, credentials, search text, challenge data or arbitrary query fields.
+export function landingAttribution(search: string, referrer: string) {
+  let origin = "";
+  try {
+    const url = new URL(referrer);
+    if (
+      /^https?:$/.test(url.protocol) &&
+      !/(^|\.)dingn\.com$/.test(url.hostname) &&
+      /^[a-z0-9.-]+\.[a-z]{2,}$/.test(url.hostname)
+    )
+      origin = url.protocol + "//" + url.hostname + "/";
+  } catch {
+    /* Direct visit or invalid referrer. */
+  }
+  const query = new URLSearchParams(search);
+  const tags = new URLSearchParams();
+  for (const key of ["utm_source", "utm_medium", "utm_campaign"]) {
+    const value = query.get(key);
+    if (value && /^[a-z][a-z0-9_-]{0,39}$/i.test(value)) tags.set(key, value);
+  }
+  return { origin, suffix: tags.size ? "?" + tags.toString() : "" };
+}
+
+export type GameEvent =
+  "game_open" | "game_start" | "game_complete" | "game_over" | "play_again";
+export function trackGameEvent(event: GameEvent, game: string) {
+  const w = window as AnalyticsWindow;
+  const path = w.dingnAnalyticsPage;
+  if (
+    !path ||
+    !SEGMENT.test(game) ||
+    stripLocale(path) !== `/play/${game}/` ||
+    analyticsPage(location.pathname)?.path !== path
+  )
+    return;
+  w.gtag?.("event", event, {
+    played_game_id: game,
+    send_to: measurementId,
+  });
+}
+
 export function syncAnalytics(
   consent: AnalyticsConsent,
   pathname: string,
@@ -82,6 +125,17 @@ export function syncAnalytics(
     w.dingnAnalyticsPage = undefined;
     return;
   }
+  if (w.dingnAnalyticsPage === page!.path) return;
+  const landing = !w.dingnAnalyticsStarted
+    ? landingAttribution(window.location.search, document.referrer)
+    : null;
+  const values = {
+    page_location: `https://dingn.com${page!.path}${landing?.suffix ?? ""}`,
+    page_title: page!.title,
+    page_referrer: w.dingnAnalyticsPage
+      ? `https://dingn.com${w.dingnAnalyticsPage}`
+      : (landing?.origin ?? ""),
+  };
   if (!w.dingnAnalyticsStarted) {
     w.dataLayer = w.dataLayer || [];
     w.gtag = function (..._args: unknown[]) {
@@ -94,12 +148,12 @@ export function syncAnalytics(
       ad_personalization: "denied",
     });
     w.gtag("js", new Date());
+    // Set page context before config so SPA navigation can replace it.
+    w.gtag("set", values);
     w.gtag("config", measurementId, {
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
-      page_location: `https://dingn.com${page!.path}`,
-      page_referrer: "",
     });
     const script = document.createElement("script");
     script.async = true;
@@ -107,18 +161,10 @@ export function syncAnalytics(
     script.id = "dingn-google-analytics";
     document.head.appendChild(script);
     w.dingnAnalyticsStarted = true;
+  } else {
+    w.gtag!("set", values);
   }
-  if (w.dingnAnalyticsPage === page!.path) return;
   w.gtag!("consent", "update", { analytics_storage: "granted" });
-  const referrer = w.dingnAnalyticsPage
-    ? `https://dingn.com${w.dingnAnalyticsPage}`
-    : "";
-  const values = {
-    page_location: `https://dingn.com${page!.path}`,
-    page_title: page!.title,
-    page_referrer: referrer,
-  };
-  w.gtag!("set", values);
   w.gtag!("event", "page_view", { ...values, send_to: measurementId });
   w.dingnAnalyticsPage = page!.path;
 }

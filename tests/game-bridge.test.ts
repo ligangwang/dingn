@@ -123,7 +123,8 @@ test("a game gets the friend's challenge and can make challenge links", async ()
   ctx.challenge = challenge;
   ctx.challengeLink = async (c) =>
     `https://dingn.com/play/hello/?c=${c.mode}-${c.score}`;
-  ctx.roundEnded = () => void calls.push("roundEnded");
+  ctx.roundStarted = () => void calls.push("start");
+  ctx.roundEnded = (result) => void calls.push(result);
   const init = await handleGameRequest(ask("init"), ctx);
   assert.deepEqual(
     init &&
@@ -155,7 +156,10 @@ test("a game gets the friend's challenge and can make challenge links", async ()
     await handleGameRequest({ dingn: "game", v: 1, method: "roundEnded" }, ctx),
     null,
   );
-  assert.deepEqual(calls, ["roundEnded"]);
+  await handleGameRequest(ask("roundStarted"), ctx);
+  await handleGameRequest(ask("roundEnded", { outcome: "lost" }), ctx);
+  await handleGameRequest(ask("roundEnded", { outcome: "unknown" }), ctx);
+  assert.deepEqual(calls, ["complete", "start", "lost"]);
   // Where a score would stand in its level's challenge; null with none, and
   // where dingn can't say.
   const standing = { name: "Ada", score: 9, mine: false, rank: 1, players: 2 };

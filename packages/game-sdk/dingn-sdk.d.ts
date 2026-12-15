@@ -237,7 +237,9 @@ export type DingnGame = {
    * Tells dingn a round was played to the end (won or lost), for the
    * website's play statistics. Call it once per finished round.
    */
-  roundEnded(): void;
+  roundEnded(outcome?: "complete" | "lost"): void;
+  /** Call when the player begins a round, including a replay. */
+  roundStarted(): void;
   /** Sends the player to sign in at once. They come back to the game. */
   requestSignIn(): void;
   /**

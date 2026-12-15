@@ -95,7 +95,8 @@ export type BridgeContext = {
    */
   challengeResult?: (score: number) => Promise<ChallengeOutcome>;
   /** The game finished a round (for the play statistics). */
-  roundEnded?: () => void;
+  roundEnded?: (outcome: "complete" | "lost") => void;
+  roundStarted?: () => void;
   /**
    * Coins and badges (src/lib/rewards.ts). `unlock` records a badge for the
    * signed-in player; `list` gives the game's badges and which are earned.
@@ -397,9 +398,16 @@ async function answer(
         );
       return ctx.challengeResult(score);
     }
-    case "roundEnded":
-      ctx.roundEnded?.();
+    case "roundStarted":
+      ctx.roundStarted?.();
       return null;
+    case "roundEnded": {
+      const outcome = request.params?.outcome ?? "complete";
+      if (outcome !== "complete" && outcome !== "lost")
+        throw new BridgeError("invalid", "Unknown round outcome.");
+      ctx.roundEnded?.(outcome);
+      return null;
+    }
     default:
       throw new BridgeError(
         "unknown_method",

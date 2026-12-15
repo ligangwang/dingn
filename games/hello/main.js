@@ -54,6 +54,7 @@ function render() {
 $("star").disabled = true;
 $("start").textContent = text.start;
 $("start").onclick = () => {
+  dingn.roundStarted();
   score = 0;
   $("star").disabled = false;
   $("start").hidden = true;
@@ -63,6 +64,7 @@ $("start").onclick = () => {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     $("star").disabled = true;
+    dingn.roundEnded();
     $("start").hidden = false;
     $("start").textContent = text.again;
     if (score > best) {

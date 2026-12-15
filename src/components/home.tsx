@@ -26,8 +26,14 @@ const ARENAS: { category: Category; className: string }[] = [
 ];
 
 export function Home() {
-  const { t, href } = useLocale();
+  const { t, href, locale } = useLocale();
   const catalog = useCatalog();
+  const gemSurge =
+    locale === "en" && catalog?.some((g) => g.id === "gemsurge") ? (
+      <Link className="button" href={href(playPath("gemsurge"))}>
+        Play GemSurge ↗
+      </Link>
+    ) : null;
   // Until players have posted one, the hero says what dingn is.
   const challenges = useOpenChallenges(catalog);
   const latest = challenges?.[0] ?? null;
@@ -57,6 +63,7 @@ export function Home() {
               hero
             />
             <p className="hero-more">
+              {gemSurge}{" "}
               <Link href={href("/challenges/")}>{t("All challenges →")}</Link>
             </p>
           </div>
@@ -71,8 +78,12 @@ export function Home() {
               {t("Play a round, earn coins, and build your world.")}
             </p>
             <div className="hero-actions">
-              <a className="button" href="#games">
-                {t("Play a game")}
+              {gemSurge}
+              <a
+                className={gemSurge ? "secondary-button" : "button"}
+                href="#games"
+              >
+                {gemSurge ? "Browse games" : t("Play a game")}
               </a>
               <Link className="secondary-button" href={href("/kingdom/")}>
                 {t("See the kingdom →")}

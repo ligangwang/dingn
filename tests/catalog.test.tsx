@@ -142,6 +142,7 @@ it("the home page features the game an admin picked for it", async () => {
         games: [
           game("crowdrush", "casual", { plays: { week: 40, month: 200 } }),
           game("rubikscube", "puzzle", { homeAt: "2026-11-20T00:00:00Z" }),
+          game("gemsurge", "casual"),
         ],
       }),
     })),
@@ -149,6 +150,9 @@ it("the home page features the game an admin picked for it", async () => {
   const { Home } = await import("../src/components/home");
   render(<Home />);
   const banner = await screen.findByRole("region", { name: "FEATURED" });
+  expect(screen.getByText("Play GemSurge ↗").getAttribute("href")).toMatch(
+    /^\/play\/gemsurge\/?$/,
+  );
   expect(
     within(banner).getByText("RUBIKSCUBE", { selector: "strong" }),
   ).toBeTruthy();

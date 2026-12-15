@@ -90,6 +90,7 @@ function finish() {
 
 $("start").onclick = () => {
   if (deadline) return;
+  dingn.roundStarted();
   score = 0;
   // Each ordinary run gets its own challenge. This example uses a fixed
   // timer. Feed this seed into your level generator if your game uses one.

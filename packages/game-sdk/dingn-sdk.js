@@ -146,7 +146,8 @@ function connectToHost(host, timeout) {
       challengeStanding: (challenge) =>
         request("challenge.standing", challenge),
       challengeResult: (score) => request("challenge.result", { score }),
-      roundEnded: () => notify("roundEnded"),
+      roundStarted: () => notify("roundStarted"),
+      roundEnded: (outcome) => notify("roundEnded", { outcome }),
     };
     return game;
   });
@@ -203,6 +204,7 @@ function standalone() {
           code: "no_challenge",
         }),
       ),
+    roundStarted() {},
     roundEnded() {},
   };
 }

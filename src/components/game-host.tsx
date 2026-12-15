@@ -82,6 +82,7 @@ import { roundText, scoreText } from "@/data/challenge.mjs";
 import { ChallengeResults, ShareChallenge } from "./challenge-card";
 import { claimReferral, noteArrival, referralOpen } from "@/lib/referral";
 import { embedTag, trackEmbedVisit, trackGame } from "@/lib/funnel";
+import { trackGameEvent } from "@/lib/analytics";
 
 export type PublishedGame = {
   id: string;
@@ -244,6 +245,7 @@ export function GameHost({
     players: number;
   } | null>(null);
   const lastRound = useRef(0);
+  const round = useRef<"idle" | "playing" | "ended">("idle");
   const referralAsked = useRef(false);
   // A visitor without an account who came through a friend's challenge,
   // after their first finished round: the invitation to sign up.
@@ -636,11 +638,23 @@ export function GameHost({
       }
       return postResult(cid, score);
     },
-    roundEnded: () => {
+    roundStarted: () => {
+      if (!counted || !known || round.current === "playing") return;
+      if (round.current === "ended") trackGameEvent("play_again", game.id);
+      round.current = "playing";
+      trackGameEvent("game_start", game.id);
+    },
+    roundEnded: (outcome) => {
       // A few seconds apart at most, so a game calling it in a loop can't
       // flood the statistics.
       if (Date.now() - lastRound.current < 3000) return;
       lastRound.current = Date.now();
+      round.current = "ended";
+      if (counted && known)
+        trackGameEvent(
+          outcome === "lost" ? "game_over" : "game_complete",
+          game.id,
+        );
       if (counted) trackGame("finish", game.id);
       // (An embedded player invites every visitor on to dingn.)
       if (!user && (embed || referralOpen()))
@@ -804,6 +818,7 @@ export function GameHost({
   useEffect(() => {
     if (!game || !known || !counted) return;
     countPlay(game.id, game.version);
+    trackGameEvent("game_open", game.id);
     trackGame("start", game.id);
   }, [game?.id, game?.version, known]);
 

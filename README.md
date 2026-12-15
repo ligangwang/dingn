@@ -189,7 +189,9 @@ No live deployment is performed by `npm run build` or the preview command.
 
 The existing GA4 property `dingn` (168897915), web stream `dingn-web` (1727160566), uses measurement ID `G-QDV6QLR932`. View reports at https://analytics.google.com/analytics/web/#/p168897915/.
 
-Analytics loads only after a visitor allows it through the footer preferences, and only on `dingn.com` or `www.dingn.com`. Declining stops collection and clears Analytics cookies. Local previews and Cloud Run URLs do not collect visits. Public home, practice, sign-in, and feedback page views use fixed titles and paths without query strings or fragments. Account and admin pages are excluded; names, emails, user IDs, searches, and feedback contents are never included in event parameters. Advertising signals are disabled. Enhanced measurement is disabled in the stream to avoid duplicate history events and automatic form/search collection.
+Analytics runs on `dingn.com` and `www.dingn.com` unless the browser has opted out at `/opt-out/`. Admin pages and previews are excluded. The first view includes the external referring hostname and accepts only `utm_source`, `utm_medium` and `utm_campaign` labels (1–40 letters, digits, underscores or hyphens, starting with a letter). Use public campaign labels only. Other query fields, fragments and referring paths are discarded. Advertising signals are disabled.
+
+In GA4, break down events by **Played game** (`played_game_id`). `game_open` counts a game loaded by the host. The SDK's `roundStarted()` sends `game_start` and also `play_again` when following a finished round in that frame. `roundEnded()` sends `game_complete` and `roundEnded("lost")` sends `game_over`. Older games can report completions without starts. Check SDK coverage before comparing games. The separate `game_id` dimension describes marketplace referrals.
 
 Analytics runs by default with no consent banner. After deployment, open GA's Realtime report to verify page views. Counts cover visitors who have not opted out and whose browsers allow Analytics.
 

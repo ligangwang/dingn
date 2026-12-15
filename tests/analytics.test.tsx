@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from "vitest";
 import {
   analyticsPage,
+  landingAttribution,
+  trackGameEvent,
   syncAnalytics,
   measurementId,
   clearAnalyticsCookies,
@@ -14,6 +16,7 @@ const views = () =>
     (entry: unknown[]) => entry[0] === "event" && entry[1] === "page_view",
   );
 beforeEach(() => {
+  history.replaceState(null, "", "/");
   for (const key of [
     "gtag",
     "dataLayer",
@@ -23,6 +26,68 @@ beforeEach(() => {
   ])
     delete state[key];
   document.getElementById("dingn-google-analytics")?.remove();
+});
+test("only the first view carries a referring host and safe campaign tags", () => {
+  history.replaceState(
+    null,
+    "",
+    "/?utm_source=reddit&utm_medium=social&utm_campaign=summer-26&utm_content=private&email=secret#hidden",
+  );
+  Object.defineProperty(document, "referrer", {
+    configurable: true,
+    value: "https://user:secret@www.google.com/search?q=private",
+  });
+  try {
+    syncAnalytics("granted", "/", "dingn.com");
+    syncAnalytics("granted", "/casual/", "dingn.com");
+    expect(views()[0][2]).toMatchObject({
+      page_referrer: "https://www.google.com/",
+      page_location:
+        "https://dingn.com/?utm_source=reddit&utm_medium=social&utm_campaign=summer-26",
+    });
+    expect(views()[1][2]).toMatchObject({
+      page_location: "https://dingn.com/casual/",
+      page_referrer: "https://dingn.com/",
+    });
+    expect(JSON.stringify(commands())).not.toMatch(/private|secret|hidden/);
+  } finally {
+    Reflect.deleteProperty(document, "referrer");
+  }
+});
+test("rejects unsafe campaigns, self referrals and non-web referrers", () => {
+  for (const ref of [
+    "bad",
+    "file:///private",
+    "https://www.dingn.com/",
+    "https://127.0.0.1/",
+  ]) {
+    expect(
+      landingAttribution(
+        "?utm_source=test%40example.com&utm_campaign=12345",
+        ref,
+      ),
+    ).toEqual({ origin: "", suffix: "" });
+  }
+});
+test("game events require an enabled tag and the current game's page", () => {
+  history.replaceState(null, "", "/zh/play/hello/");
+  trackGameEvent("game_open", "hello");
+  syncAnalytics("granted", location.pathname, "dingn.com");
+  trackGameEvent("game_start", "other");
+  trackGameEvent("game_start", "hello");
+  syncAnalytics("denied", location.pathname, "dingn.com");
+  trackGameEvent("game_complete", "hello");
+  expect(
+    commands()
+      .filter((e: string[]) => e[0] === "event")
+      .slice(1),
+  ).toEqual([
+    [
+      "event",
+      "game_start",
+      { played_game_id: "hello", send_to: measurementId },
+    ],
+  ]);
 });
 test("no tag or events before permission, on previews, or on admin pages", () => {
   for (const consent of [null, "denied"] as const)
