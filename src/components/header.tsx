@@ -48,11 +48,11 @@ export function Header() {
           href="https://world.dingn.com/"
           target="_blank"
           rel="noopener noreferrer"
-          title={t("Explore World")}
-          aria-label={t("Explore World")}
+          title={t("World")}
+          aria-label={t("World")}
         >
           <WorldIcon className="nav-icon" size={18} />
-          <span className="nav-label">{t("Explore World")}</span>
+          <span className="nav-label">{t("World")}</span>
         </a>
         {ready && isAdmin && (
           // The top players. Only admins see it in the menu for now.

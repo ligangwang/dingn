@@ -79,6 +79,13 @@ afterEach(() => {
   mocks.session.user = null;
 });
 
+it("links World to the dedicated World site", () => {
+  render(<Header />);
+  const link = screen.getByRole("link", { name: "World" });
+  expect(link.textContent).toBe("World");
+  expect(link.getAttribute("href")).toBe("https://world.dingn.com/");
+});
+
 it("one Games menu lists every category, and marks the one a game is in", async () => {
   mocks.path = "/play/pawpal/";
   const { container } = render(<Header />);
