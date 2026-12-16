@@ -13,6 +13,7 @@
 //     games: { memory: { starts: 4, finishes: 2, shares: 1 } } }
 //
 // Admins read the sums on /admin/funnel/ (POST /api/admin/funnel { days }).
+import { driveReport, recordDrive } from "./drive-mission.mjs";
 import { currentId } from "../src/data/drive.mjs";
 import {
   ApiError,
@@ -25,7 +26,11 @@ import { ID, cachedRecord } from "./game-registry.mjs";
 import { getDoc, incrementDoc } from "./platform-store.mjs";
 import { hasRole } from "./roles.mjs";
 
-export const funnelRoutes = ["/api/funnel", "/api/admin/funnel"];
+export const funnelRoutes = [
+  "/api/funnel",
+  "/api/admin/funnel",
+  "/api/drive/played",
+];
 // Starts with a letter or digit: Firestore refuses field names like `__x__`.
 export const SOURCE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 /** Most fields one write adds to (Firestore allows 500 transforms a commit). */
@@ -189,7 +194,7 @@ export async function handleFunnel(
   req,
   res,
   pathname,
-  { verify, exchange = refresh } = {},
+  { verify, exchange = refresh, lookup, now } = {},
 ) {
   try {
     if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
@@ -204,7 +209,7 @@ export async function handleFunnel(
       recordReport(report);
       return send(res, 200, { ok: true });
     }
-    // /api/admin/funnel
+    if (pathname === "/api/drive/played") throttle(req);
     const token = await exchange(req, res);
     let claims;
     try {
@@ -217,6 +222,21 @@ export async function handleFunnel(
       )(token);
     } catch {
       throw new ApiError(401, "invalid-credential");
+    }
+    if (pathname === "/api/drive/played") {
+      if (body?.event !== "driving_30_seconds")
+        throw new ApiError(400, "invalid-request");
+      await recordDrive(
+        claims,
+        body.source,
+        lookup ??
+          (async (uid) =>
+            (await (await import("./games-admin.mjs")).firebaseAuth()).getUser(
+              uid,
+            )),
+        now,
+      );
+      return send(res, 200, { ok: true });
     }
     if (!hasRole(claims, "administrator"))
       throw new ApiError(403, "admin-required");
@@ -231,6 +251,7 @@ export async function handleFunnel(
       from: dates.at(-1),
       to: dates[0],
       ...sumFunnel(docs),
+      drive: await driveReport(),
     });
   } catch (error) {
     if (error instanceof ApiError)

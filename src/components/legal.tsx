@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useLocale } from "./locale";
 
-export const UPDATED = "2026-11-14";
+export const UPDATED = "2026-12-16";
 
 type Sections = [string, string[]][];
 
@@ -70,7 +70,7 @@ const PRIVACY: Sections = [
   [
     "Analytics",
     [
-      "dingn uses Google Analytics, and its own anonymous counts, to see how many people visit, which games they play, whether they come back and which links brought them. dingn's counts keep only the day of your first visit and where it came from in your browser, never who you are. You can turn both off for your browser at dingn.com/opt-out.",
+      "dingn uses Google Analytics, and its own anonymous counts, to see how many people visit, which games they play, whether they come back and which links brought them. For the Dingn Drive campaign, signed-in play is counted once per account using a campaign-specific hash of the account ID, first play date and a return flag. We check account creation dates and report totals by day and source. You can turn both off for your browser at dingn.com/opt-out.",
     ],
   ],
   [

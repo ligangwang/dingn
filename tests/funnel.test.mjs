@@ -27,7 +27,7 @@ before(async () => {
 });
 after(() => rm(dir, { recursive: true, force: true }));
 
-function call(pathname, body, claims = { uid: "a", admin: true }) {
+function call(pathname, body, claims = { uid: "a", admin: true }, extra = {}) {
   const req = Object.assign(Readable.from([JSON.stringify(body ?? {})]), {
     method: "POST",
     url: pathname,
@@ -47,7 +47,7 @@ function call(pathname, body, claims = { uid: "a", admin: true }) {
         end: (b) => resolve({ status, body: JSON.parse(b) }),
       },
       pathname,
-      { verify: async () => claims, exchange: async () => "t" },
+      { verify: async () => claims, exchange: async () => "t", ...extra },
     );
   });
 }
@@ -192,4 +192,44 @@ test("a big day is saved in writes Firestore accepts", async () => {
   assert.equal(doc.games.memory.starts, 150);
   assert.equal(doc.sources.s149.shares, 1);
   assert.ok(funnel.MAX_FIELDS_PER_WRITE < 453);
+});
+
+test("Drive acquisition requires a new signed-in player, deduplicates days and counts first return", async () => {
+  const body = {
+    event: "driving_30_seconds",
+    source: "friends_bridge01",
+    uid: "fake",
+  };
+  const send = (uid, day, roles = ["player"], created = "2026-12-16") =>
+    call(
+      "/api/drive/played",
+      body,
+      { uid, roles },
+      {
+        now: Date.parse(day + "T12:00:00Z"),
+        lookup: async (id) => {
+          assert.equal(id, uid);
+          return { metadata: { creationTime: created } };
+        },
+      },
+    );
+  assert.equal(
+    (await call("/api/drive/played", { event: "start" })).status,
+    400,
+  );
+  await send("guest", "2026-12-16", ["tester"]);
+  await send("later", "2027-01-15");
+  await send("early", "2026-12-15");
+  await send("existing", "2026-12-16", ["player"], "2026-12-01");
+  await send("new-account", "2026-12-16");
+  await send("new-account", "2026-12-16");
+  await send("new-account", "2026-12-17");
+  await send("new-account", "2026-12-18");
+  const { drive } = (await call("/api/admin/funnel", { days: 1 })).body;
+  assert.equal(drive.registered, 2);
+  assert.equal(drive.acquired, 1);
+  assert.equal(drive.returned, 1);
+  assert.equal(drive.daily["2026-12-17"].returned, 1);
+  assert.deepEqual(drive.sources, { friends_bridge01: 1 });
+  assert.ok(!JSON.stringify(drive).includes("new-account"));
 });

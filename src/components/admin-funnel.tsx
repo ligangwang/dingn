@@ -80,6 +80,90 @@ function Funnel() {
           "Visits count once per browser per UTC day. Game opens can repeat. Round counts depend on each game's reporting. Sources reflect the first visit. Opted-out browsers are excluded.",
         )}
       </p>
+      {report?.drive && (
+        <section className="drive-mission" aria-labelledby="drive-goal">
+          <p className="eyebrow">
+            {t("Mission 001")} · {report.drive.from} – {report.drive.through}{" "}
+            UTC
+          </p>
+          <h2 id="drive-goal">
+            Dingn Drive ·{" "}
+            {report.drive.observed ? n(report.drive.acquired) : "–"} /{" "}
+            {n(report.drive.goal)}
+          </h2>
+          {!report.drive.observed && (
+            <p role="status">{t("Waiting for the first qualifying drive.")}</p>
+          )}
+          <progress
+            aria-labelledby="drive-goal"
+            max={report.drive.goal}
+            value={report.drive.acquired}
+          />
+          <p>
+            {t(
+              "New accounts that drove for at least 30 seconds while signed in. Scenic tours count. Each account counts once.",
+            )}
+          </p>
+          <ul className="funnel-steps">
+            <li>
+              <strong>
+                {n(Math.max(0, report.drive.goal - report.drive.acquired))}
+              </strong>
+              {t("Still needed")}
+            </li>
+            <li>
+              <strong>{n(report.drive.registered)}</strong>
+              {t("All signed-in drivers")}
+            </li>
+            <li>
+              <strong>{n(report.drive.returned)}</strong>
+              {t("New drivers back on a later day")}
+            </li>
+          </ul>
+          {Object.keys(report.drive.sources).length > 0 && (
+            <p>
+              {t("New drivers by first source")} ·{" "}
+              {Object.entries(report.drive.sources)
+                .sort(([, a], [, b]) => b - a)
+                .map(([key, count]) => key + " " + n(count))
+                .join(" · ")}
+            </p>
+          )}
+          <details>
+            <summary>{t("Daily results and assignments")}</summary>
+            {Object.entries(report.drive.daily)
+              .sort(([a], [b]) => b.localeCompare(a))
+              .map(([date, row]) => (
+                <p key={date}>
+                  {date} · {t("New drivers")} {n(row.acquired)} ·{" "}
+                  {t("First returns")} {n(row.returned)}
+                </p>
+              ))}
+            <ul>
+              <li>
+                {t(
+                  "Analytics — compare new drivers and first returns with yesterday.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "QA — verify the bridge link, registration and the first 30 seconds of motion.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Growth — test one approved placement at a time and compare new drivers by source.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Product — check the signup invitation after a route and the return to the game.",
+                )}
+              </li>
+            </ul>
+          </details>
+        </section>
+      )}
       <div className="digit-tabs" role="group" aria-label={t("Period")}>
         {RANGES.map((d) => (
           <button

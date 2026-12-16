@@ -218,3 +218,12 @@ export function trackGame(
   if (!state) return;
   send({ event, source: state.source, game });
 }
+
+// Separate authenticated metric. Never send a player ID from the browser.
+export function trackDrivePlay(now = new Date()) {
+  if (optedOut() || day(now) < "2026-12-16" || day(now) > "2027-01-14") return;
+  void api("/api/drive/played", {
+    event: "driving_30_seconds",
+    source: readState()?.source ?? "other",
+  }).catch(() => {});
+}

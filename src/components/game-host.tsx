@@ -89,7 +89,12 @@ import {
 import { roundText, scoreText } from "@/data/challenge.mjs";
 import { ChallengeResults, ShareChallenge } from "./challenge-card";
 import { claimReferral, noteArrival, referralOpen } from "@/lib/referral";
-import { embedTag, trackEmbedVisit, trackGame } from "@/lib/funnel";
+import {
+  embedTag,
+  trackEmbedVisit,
+  trackGame,
+  trackDrivePlay,
+} from "@/lib/funnel";
 import { trackGameEvent } from "@/lib/analytics";
 
 export type PublishedGame = {
@@ -654,8 +659,13 @@ export function GameHost({
       return postResult(cid, score);
     },
     driveEvent: (name, metrics) => {
-      if (counted && known && game.id === driveId)
+      if (counted && known && game.id === driveId) {
         trackGameEvent(name, game.id, metrics);
+        if (user && name === "driving_30_seconds" && metrics.seconds >= 30)
+          trackDrivePlay();
+        if (!user && !embed && name === "route_completed")
+          setInvite((was) => (was === "hidden" ? "shown" : was));
+      }
     },
     roundStarted: () => {
       if (!counted || !known || round.current === "playing") return;
@@ -1215,7 +1225,11 @@ export function GameHost({
       {!embed && invite === "shown" && !user && (
         <div className="play-invite" role="note">
           <p>
-            {t("Nice round! Create a free dingn account and get 100 coins.")}
+            {game?.id === driveId
+              ? t(
+                  "Create a free account to play Dingn Drive under your own name.",
+                )
+              : t("Nice round! Create a free dingn account and get 100 coins.")}
           </p>
           <a className="button" href={signUpHref()}>
             {t("Create free account")}

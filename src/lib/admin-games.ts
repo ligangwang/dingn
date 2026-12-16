@@ -226,7 +226,20 @@ export type FunnelRow = {
   returners: number;
   referred: number;
 };
+export type DriveCounts = {
+  registered: number;
+  acquired: number;
+  returned: number;
+};
 export type FunnelReport = {
+  drive?: DriveCounts & {
+    observed: boolean;
+    from: string;
+    through: string;
+    goal: number;
+    sources: Record<string, number>;
+    daily: Record<string, DriveCounts>;
+  };
   days: number;
   from: string;
   to: string;

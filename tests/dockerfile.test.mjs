@@ -45,7 +45,7 @@ test("the build context lets in everything the Dockerfile copies", () => {
   // .dockerignore leaves out everything ("**") and lets back in what is
   // listed, so a folder the Dockerfile copies must be listed there too.
   const allowed = readFileSync(".dockerignore", "utf8")
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => line.startsWith("!"))
     .map((line) => line.slice(1).replace(/\/\*\*$|\/$/, ""));
   const copied = readFileSync("Dockerfile", "utf8")

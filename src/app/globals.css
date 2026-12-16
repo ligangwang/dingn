@@ -1266,6 +1266,18 @@ input[type="radio"] {
 .admin-setting p {
   margin: 0 0 12px;
 }
+.drive-mission {
+  margin: 24px 0;
+  padding: clamp(16px, 3vw, 28px);
+  background: #121d27;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.admin-funnel .drive-mission h2 {margin: 8px 0}
+.drive-mission progress {width:100%;height:16px;accent-color:#baf15a}
+.drive-mission summary {cursor:pointer;font-weight:700}
+.drive-mission details {margin-top:16px}
+.drive-mission li {line-height:1.6}
 .funnel-steps {
   display: flex;
   flex-wrap: wrap;
