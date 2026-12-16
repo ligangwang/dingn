@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "./session";
 import {
-  BagIcon,
+  WorldIcon,
   CrowdIcon,
   KeyIcon,
   ShieldIcon,
@@ -44,15 +44,15 @@ export function Header() {
           <span className="nav-label">{t("Challenges")}</span>
         </Link>
         <a
-          className="market-link"
-          href="https://assets.dingn.com/"
+          className="world-link"
+          href="https://world.dingn.com/"
           target="_blank"
           rel="noopener noreferrer"
-          title={t("Buy Game Assets")}
-          aria-label={t("Buy Game Assets")}
+          title={t("Explore World")}
+          aria-label={t("Explore World")}
         >
-          <BagIcon className="nav-icon" size={18} />
-          <span className="nav-label">{t("Buy Game Assets")}</span>
+          <WorldIcon className="nav-icon" size={18} />
+          <span className="nav-label">{t("Explore World")}</span>
         </a>
         {ready && isAdmin && (
           // The top players. Only admins see it in the menu for now.

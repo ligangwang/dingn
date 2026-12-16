@@ -37,8 +37,8 @@ export function SiteChrome({
             <Text>Credits</Text>
           </a>{" "}
           · <DevelopersLink /> ·{" "}
-          <a href="https://assets.dingn.com/">
-            <Text>Game Assets</Text>
+          <a href="https://world.dingn.com/">
+            <Text>Explore World</Text>
           </a>{" "}
           · <LegalLinks /> · <Version />
         </footer>

@@ -36,6 +36,16 @@ export function MemoryIcon(props: IconProps) {
   );
 }
 
+export function WorldIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+      <path d="M2 12h20M4.5 5.5Q12 9 19.5 5.5M4.5 18.5Q12 15 19.5 18.5" />
+    </Svg>
+  );
+}
+
 export function MailIcon(props: IconProps) {
   return (
     <Svg {...props}>

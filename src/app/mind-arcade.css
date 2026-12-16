@@ -2589,10 +2589,10 @@ button.challenge-players:hover {
 }
 
 .site-header nav { flex-wrap:wrap; }
-.site-header .market-link { color: var(--green); text-align:center; }
+.site-header .world-link { color: var(--green); text-align:center; }
 @media (max-width: 940px) {
-  .site-header .market-link .nav-label { max-width: 9em; line-height:1.2; }
+  .site-header .world-link .nav-label { max-width: 9em; line-height:1.2; }
 }
 @media (max-width: 640px) {
-  .site-header .market-link .nav-label { max-width: 7em; }
+  .site-header .world-link .nav-label { max-width: 7em; }
 }
