@@ -935,3 +935,40 @@ test("pre-rename trials retain their challenge ID, score and round", async () =>
   assert.equal(c.score, doc.score);
   assert.equal(roundKey(c.game, c), roundKey(doc.game, doc));
 });
+
+test("Scenic Sprint ranks shorter times first and keeps the fastest retry", async () => {
+  const { scoreText } = await import("../src/data/challenge.mjs");
+  for (const seed of [
+    "conzelman-golden-gate-presidio-720-grip",
+    "sf-city-scenic-v1-grip",
+  ]) {
+    // Drive encodes 2:03.005 as 1,000,000,000 minus elapsed milliseconds.
+    const trial = {
+      game: "dingndrive",
+      mode: "time-trial-ms",
+      unit: "points",
+      seed,
+      uid: "host",
+      score: 999_876_995,
+      createdAt: "2026-01-01",
+    };
+    const faster = challenges.postResult(trial, {
+      uid: "guest",
+      score: trial.score + 1,
+      now: "2026-01-02",
+    });
+    assert.equal(faster.outcome.rank, 1);
+    assert.equal(faster.outcome.beat, true);
+    const retry = challenges.postResult(faster.next, {
+      uid: "guest",
+      score: trial.score - 1,
+      now: "2026-01-03",
+    });
+    assert.equal(retry.outcome.improved, false);
+    assert.equal(retry.outcome.rank, 1);
+    assert.deepEqual(
+      retry.next.results.map(({ score }) => scoreText({ ...trial, score })),
+      ["2:03.004", "2:03.005"],
+    );
+  }
+});
