@@ -82,7 +82,7 @@ export function GameAssets({ gameId }: { gameId: string }) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <BagIcon size={18} /> {t("Buy Game Assets")}{" "}
+        <BagIcon size={18} /> {t("World")}{" "}
         <span aria-hidden="true">↗</span>
       </a>
       {drive &&
