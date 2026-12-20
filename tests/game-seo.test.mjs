@@ -370,7 +370,12 @@ test("play pages link to game assets and Dingn Drive opens its own collection", 
   assert.ok(
     sprint.includes('href="https://assets.dingn.com/?game=dingndrive"'),
   );
-  assert.ok(sprint.includes("购买游戏素材"));
+  assert.ok(sprint.includes(">世界 ↗</a>"));
+  assert.ok(
+    gamePageHtml(page, game({ id: "dingndrive" }), "en").includes(
+      ">World ↗</a>",
+    ),
+  );
 });
 
 test("Dingn Drive canonical, previews and sitemap use one slug in every language", async () => {
