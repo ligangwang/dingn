@@ -168,6 +168,58 @@ it("uploads a zip and shows its review status", async () => {
   expect(screen.getByText(/Plays: 7 this week/)).toBeTruthy();
 });
 
+it.each([false, true])(
+  "reserves the stage during the game lookup and frame startup (embed %s)",
+  async (embed) => {
+    history.replaceState({}, "", embed ? "/embed/skyhop/" : "/play/skyhop/");
+    let answer!: (response: Response) => void;
+    const lookup = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      String(url).startsWith("/api/games/") ? lookup : Response.json({}),
+    );
+    const { container } = render(<GameHost embed={embed} />);
+    const page = container.querySelector(".play-ready")!;
+    expect(page.classList.contains("play-embed")).toBe(embed);
+    expect(page.classList.contains("play-loading")).toBe(true);
+    expect(page.querySelector('[data-fill="game"]') !== null).toBe(!embed);
+    expect(page.querySelector("iframe")).toBeNull();
+    const stage = page.querySelector<HTMLElement>(".play-stage")!;
+    const status = within(stage).getByRole("status");
+    expect(status.textContent).toBe("Loading game…");
+
+    await act(async () => {
+      answer(
+        Response.json({
+          id: "skyhop",
+          version: "1.0.0",
+          title,
+          description: { en: "Jump!", zh: "" },
+          entry: "index.html",
+          url: "/g/skyhop/1.0.0/index.html",
+        }),
+      );
+    });
+    const frame = screen.getByTitle("Sky Hop") as HTMLIFrameElement;
+    expect(frame.closest(".play-stage")).toBe(stage);
+    expect(stage.querySelector(".play-status")).toBe(status);
+    expect(page.classList.contains("play-loading")).toBe(true);
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: frame.contentWindow,
+          data: { dingn: "game", v: 1, id: 1, method: "ready" },
+        }),
+      );
+    });
+    expect(page.classList.contains("play-loading")).toBe(false);
+    expect(stage.querySelector(".play-status")).toBeNull();
+    expect(page.querySelector(".game-about") !== null).toBe(!embed);
+    history.replaceState({}, "", "/");
+  },
+);
+
 it("marks a developer's unreviewed version on the player page", async () => {
   history.replaceState({}, "", "/play/skyhop/?v=beta");
   vi.spyOn(globalThis, "fetch").mockResolvedValue(

@@ -915,11 +915,31 @@ export function GameHost({
     );
   }, [playerKey]);
 
+  // Reserve the same player space while we look up the game's URL and
+  // while its frame starts. Stable keys keep the stage and loading indicator
+  // mounted when the toolbar and any preview or challenge notice appear.
+  const pageClass = [
+    "play-page play-ready",
+    embed && "play-embed",
+    !loaded && "play-loading",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const loading = (
+    <p key="loading" className="play-status" role="status">
+      {t("Loading game…")}
+    </p>
+  );
   if (state.status === "loading")
     return (
-      <div className="container play-page">
-        <p className="play-status">{t("Loading game…")}</p>
-        {/* The server describes the game here until it loads. */}
+      <div className={pageClass}>
+        <div className="play-bar" aria-hidden="true">
+          <span className="play-fullscreen">&nbsp;</span>
+          {embed && <span className="play-on-dingn">&nbsp;</span>}
+        </div>
+        <div key="stage" className="play-stage">
+          {loading}
+        </div>
         {!embed && <ServerFill name="game" className="game-about" />}
       </div>
     );
@@ -955,11 +975,7 @@ export function GameHost({
       : state.pinned
     : "";
   return (
-    <div
-      className={
-        embed ? "play-page play-ready play-embed" : "play-page play-ready"
-      }
-    >
+    <div className={pageClass}>
       <div className="play-bar">
         <h1>{title}</h1>
         {embed && (
@@ -1027,6 +1043,7 @@ export function GameHost({
         </p>
       )}
       <div
+        key="stage"
         className={full === "window" ? "play-stage window-full" : "play-stage"}
         ref={stage}
       >
@@ -1041,7 +1058,7 @@ export function GameHost({
             ✕
           </button>
         )}
-        {!loaded && <p className="play-status">{t("Loading game…")}</p>}
+        {!loaded && loading}
         <iframe
           ref={frame}
           src={

@@ -87,14 +87,49 @@ html.play-window-full body {
   height: 100%;
   border: 0;
 }
+.play-bar[aria-hidden="true"] {
+  visibility: hidden;
+}
+/* The server includes the description and recommendations for visitors
+   without scripts. During normal startup, keep the player in focus. */
+@media (scripting: enabled) {
+  .play-loading > :is(.game-about, .play-market, .game-badges, .play-report) {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  .play-loading:not(.play-embed) > :is(.play-bar, .play-stage) {
+    display: none;
+  }
+}
 .play-stage .play-status {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 14px;
   margin: 0;
   color: #fff;
   pointer-events: none;
+}
+.play-status::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid #ffffff30;
+  border-top-color: #d5ff58;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-status::before {
+    animation: play-spin 0.9s linear infinite;
+  }
+}
+@keyframes play-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 /* On a phone the game takes the screen below the site header. */
 @media (max-width: 640px) {
@@ -114,6 +149,10 @@ html.play-window-full body {
   .play-stage {
     height: calc(100svh - 16px);
     min-height: 300px;
+  }
+  /* With a wrapped header, the middle of the stage can be off screen. */
+  .play-loading:not(.play-embed) .play-status {
+    bottom: min(60%, 180px);
   }
 }
 .play-challenge {
