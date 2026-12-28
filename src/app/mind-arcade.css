@@ -152,67 +152,44 @@ select {
   font-weight: 600;
   text-decoration: none;
 }
-.hero-kingdom {
+.world-cover {
   display: block;
-  color: inherit;
-  text-decoration: none;
   position: relative;
-  border-radius: 24px;
   overflow: hidden;
+  color: #fff;
+  background: #172231;
+  border-radius: 24px;
   border: 1px solid #404354;
   box-shadow: 0 24px 60px #0007;
-  background: #1b2030;
+  text-decoration: none;
 }
-.hero-kingdom img {
+.world-cover:is(:hover, :focus-visible) {
+  border-color: #d5ff58;
+}
+.world-cover img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 960 / 541;
-  object-fit: cover;
 }
-.hero-kingdom-card {
-  display: grid;
-  gap: 6px;
-  padding: 16px 18px 18px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #dfe3ee;
-}
-.hero-kingdom-card .eyebrow {
-  margin: 0;
-  color: #d5ff58;
-}
-.hero-kingdom-card strong {
-  font: 700 20px/1.2 var(--font-display);
-  color: #fff;
-}
-.hero-kingdom-bar {
-  display: block;
-  height: 8px;
-  border-radius: 8px;
-  background: #ffffff26;
-  overflow: hidden;
-}
-.hero-kingdom-bar span {
-  display: block;
-  height: 100%;
-  min-width: 4px;
-  border-radius: 8px;
-  background: #d5ff58;
-}
-.hero-stages {
+.world-cover-caption {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-weight: 600;
-  color: #fff;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 20px;
 }
-.hero-stages li:not(:last-child)::after {
-  content: " →";
+.world-cover-caption .eyebrow {
   color: #d5ff58;
+}
+.world-cover-caption strong {
+  display: block;
+  margin-top: 4px;
+  font: 700 clamp(20px, 2.3vw, 30px)/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.world-cover-caption .button {
+  flex-shrink: 0;
+  padding: 10px 16px;
 }
 .mind-heading {
   display: flex;

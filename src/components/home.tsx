@@ -10,10 +10,7 @@ import {
   useCatalog,
 } from "@/components/catalog";
 import { homeGame, type CatalogGame, type Category } from "@/lib/catalog";
-import { useEffect, useState } from "react";
 import { useOptionalSession } from "@/components/session";
-import { useKingdomRules } from "@/lib/reward-plugin";
-import { fetchKingdom, type KingdomView } from "@/lib/kingdom";
 import { ChallengeCard, useOpenChallenges } from "@/components/challenge-card";
 import { ServerFill } from "@/components/server-fill";
 
@@ -70,11 +67,7 @@ export function Home() {
           </div>
         ) : (
           <div className="hero-intro">
-            <h1>
-              {t("Quick games.")}
-              <br />
-              <span>{t("One growing kingdom.")}</span>
-            </h1>
+            <h1>{t("Play with purpose.")}</h1>
             <p className="lede">
               {t("Play a round, earn coins, and build your world.")}
             </p>
@@ -86,13 +79,13 @@ export function Home() {
               >
                 {gemSurge ? "Browse games" : t("Play a game")}
               </a>
-              <Link className="secondary-button" href={href("/kingdom/")}>
-                {t("See the kingdom →")}
-              </Link>
+              <a className="secondary-button" href={worldUrl}>
+                Dingn World ↗
+              </a>
             </div>
           </div>
         )}
-        <HeroKingdom />
+        <WorldCover />
       </section>
       {catalog && <FeaturedGame games={catalog} />}
       <section id="games">
@@ -171,104 +164,28 @@ function FeaturedGame({ games }: { games: CatalogGame[] }) {
   );
 }
 
-/**
- * The hero's picture: a grown kingdom, with the player's own progress on it.
- * Signed out, it shows the road from camp to capital instead.
- */
-function HeroKingdom() {
-  const { t, locale, href } = useLocale();
-  const session = useOptionalSession();
-  const signedIn = !!session?.user;
-  const [fetched, setView] = useState<KingdomView | null>(null);
-  useEffect(() => {
-    if (!signedIn) return setView(null);
-    let current = true;
-    fetchKingdom()
-      .then((v) => current && setView(v))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [signedIn]);
-  const rules = useKingdomRules();
-  // The card needs the kingdom's rules; without them it invites, as signed out.
-  const view = rules ? fetched : null;
-  const {
-    kingdom: { STAGES },
-    levels: { xpToReach },
-  } = rules ?? { kingdom: { STAGES: [] }, levels: { xpToReach: () => 0 } };
-  const name = (title: { en: string; zh: string }) => pick(title, locale, true);
-  const stage = STAGES.find((s) => s.id === view?.stage);
-  const next = STAGES.find((s) => s.level > (view?.level ?? 0));
-  const toGo = view && next ? Math.max(0, xpToReach(next.level) - view.xp) : 0;
-  const from = stage ? xpToReach(stage.level) : 0;
-  const share =
-    view && next
-      ? Math.min(
-          1,
-          Math.max(0, (view.xp - from) / (xpToReach(next.level) - from)),
-        )
-      : 1;
+const worldUrl = "https://world.dingn.com/";
+
+function WorldCover() {
+  const { t } = useLocale();
   return (
-    // The way to the kingdom from the home page (the menu has no link to it).
-    <Link
-      className="hero-kingdom"
-      href={href("/kingdom/")}
-      aria-label={t("Kingdom")}
-    >
+    <a className="world-cover" href={worldUrl}>
       <img
-        src="/home/kingdom-capital.jpg"
-        alt={t(
-          "A walled capital on a green island by the sea, grown in the dingn kingdom",
-        )}
-        width={960}
-        height={541}
+        src="/home/dingn-world.jpg"
+        alt=""
+        width={1192}
+        height={708}
         fetchPriority="high"
       />
-      <div className="hero-kingdom-card">
-        {view ? (
-          <>
-            <p className="eyebrow">{t("YOUR KINGDOM")}</p>
-            <strong>
-              {stage
-                ? t(`${name(stage.title)} · account level ${view.level}`)
-                : t(`Account level ${view.level}`)}
-            </strong>
-            {next ? (
-              <>
-                <span
-                  className="hero-kingdom-bar"
-                  role="progressbar"
-                  aria-label={t(
-                    `Progress to ${name(next.title).toLowerCase()}`,
-                  )}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(share * 100)}
-                >
-                  <span style={{ width: `${share * 100}%` }} />
-                </span>
-                <span>
-                  {t(
-                    `${toGo.toLocaleString(locale)} XP to a ${name(next.title).toLowerCase()}`,
-                  )}
-                </span>
-              </>
-            ) : (
-              <span>{t("Your capital is complete.")}</span>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">{t("FROM CAMP TO CAPITAL")}</p>
-            <ol className="hero-stages" aria-label={t("Kingdom stages")}>
-              {STAGES.map((s) => (
-                <li key={s.id}>{name(s.title)}</li>
-              ))}
-            </ol>
-          </>
-        )}
+      <div className="world-cover-caption">
+        <div>
+          <span className="eyebrow" lang="en">
+            San Francisco
+          </span>
+          <strong>Dingn World</strong>
+        </div>
+        <span className="button">{t("Play")} ↗</span>
       </div>
-    </Link>
+    </a>
   );
 }
