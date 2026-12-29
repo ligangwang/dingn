@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import { trackAuthEvent } from "@/lib/analytics";
+import { feedbackKey } from "@/lib/feedback-game";
+import { stripLocale } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { defaultProfile, friendlyError, type Profile } from "@/lib/models";
 import { readProfile, saveProfile } from "@/lib/repository";
@@ -84,6 +86,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [user?.uid]);
   async function accept(account: Account | null) {
+    try {
+      const page = stripLocale(location.pathname);
+      const query = new URLSearchParams(location.search);
+      const next = stripLocale((query.get("next") || "").split(/[?#]/, 1)[0]);
+      const quiet = /^\/(feedback|embed|admin)(\/|$)/;
+      if (
+        account &&
+        !quiet.test(page) &&
+        !quiet.test(next) &&
+        query.get("world") !== "1"
+      )
+        sessionStorage.setItem(feedbackKey, account.uid);
+      else sessionStorage.removeItem(feedbackKey);
+    } catch {}
     setUser(account);
     setProfile(defaultProfile);
     setProfileError("");

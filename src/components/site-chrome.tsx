@@ -1,3 +1,4 @@
+import { WorldLink } from "./world-link";
 import type { ReactNode } from "react";
 import { LocaleProvider, Text } from "@/components/locale";
 import { SessionProvider } from "@/components/session";
@@ -37,9 +38,9 @@ export function SiteChrome({
             <Text>Credits</Text>
           </a>{" "}
           · <DevelopersLink /> ·{" "}
-          <a href="https://world.dingn.com/">
+          <WorldLink>
             <Text>World</Text>
-          </a>{" "}
+          </WorldLink>{" "}
           · <LegalLinks /> · <Version />
         </footer>
         <Analytics />

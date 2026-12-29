@@ -445,3 +445,116 @@
 .breadcrumbs a {
   color: inherit;
 }
+
+/* Feedback lives outside the poster link and never moves a tile. */
+.feedback-cover {
+  position: relative;
+  min-width: 0;
+}
+.game-grid .feedback-cover .game-card {
+  height: 100%;
+}
+.continue-games .feedback-cover {
+  flex: none;
+}
+.feedback-cover a.cover-feedback {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border-radius: 24px;
+  border: 1px solid #ffffff42;
+  background: #0d1829ed;
+  color: #fff;
+  font: 600 13px/1.2 var(--font-body, system-ui);
+  text-decoration: none;
+  box-shadow: 0 2px 10px #0b122c38;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s;
+}
+.feedback-cover .cover-feedback svg {
+  display: block;
+  flex: none;
+}
+.feedback-cover .cover-feedback:is(:hover, :focus-visible) {
+  color: var(--green);
+  border-color: var(--green);
+}
+.feedback-cover:has(:focus-visible) .cover-feedback,
+.feedback-cover[data-held] .cover-feedback {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .feedback-cover:hover .cover-feedback {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (hover: none) {
+  .feedback-cover a:first-child {
+    -webkit-touch-callout: none;
+  }
+}
+.continue-games .feedback-cover .cover-feedback,
+.arena-games .feedback-cover .cover-feedback {
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  min-width: 35px;
+  min-height: 35px;
+  padding: 6px;
+}
+.continue-games .cover-feedback span,
+.arena-games .cover-feedback span {
+  display: none;
+}
+.feedback-tip {
+  position: fixed;
+  inset-block-start: 76px;
+  inset-inline-end: max(14px, env(safe-area-inset-right));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 16px;
+  max-width: min(370px, 100vw - 28px);
+  border: 1px solid #52616d;
+  border-radius: 16px;
+  background: #172431f7;
+  color: #edf4f9;
+  font: 500 14px/1.45 var(--font-body, system-ui);
+  box-shadow: 0 8px 28px #0003;
+  pointer-events: none;
+}
+.feedback-tip button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 21px;
+  cursor: pointer;
+}
+body:has(.play-page:not(.play-loading), .play-embed) .feedback-tip {
+  display: none;
+}
+.feedback-page .feedback-game {
+  color: var(--green);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-cover .cover-feedback {
+    transition: none;
+  }
+}
