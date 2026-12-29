@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "./session";
-import { friendlyError, safeDestination } from "@/lib/models";
+import { friendlyError, isGamePage, safeDestination } from "@/lib/models";
 export function SignIn() {
   const { t, locale, href } = useLocale();
 
@@ -34,13 +34,16 @@ export function SignIn() {
       window.location.replace("https://assets.dingn.com/?signed-in=1");
       return;
     }
-    if (ready && user)
-      router.replace(
-        safeDestination(
-          new URLSearchParams(window.location.search).get("next"),
-          locale,
-        ),
+    if (ready && user) {
+      const next = safeDestination(
+        new URLSearchParams(window.location.search).get("next"),
+        locale,
       );
+      // Play routes are served by the game registry. Load the selected
+      // game with the new session even when the player was a guest before.
+      if (isGamePage(next.split("?", 1)[0])) window.location.replace(next);
+      else router.replace(next);
+    }
   }, [ready, user, router, locale]);
   async function submit(emailLogin = false) {
     setPending(true);

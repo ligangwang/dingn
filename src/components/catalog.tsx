@@ -1,4 +1,5 @@
 "use client";
+import { FeedbackCover } from "./feedback-cover";
 // The category pages (/casual/, /memory/, /puzzle/, /adventure/), the menu's game lists
 // and the home page's thumbnails, all filled from the catalog
 // (src/lib/catalog.ts): whatever games are listed and approved.
@@ -247,19 +248,21 @@ export function GameCard({
   const l = locale;
   const title = pick(game.title, l);
   return (
-    <Link className="game-card" href={href(playPath(game.id))}>
-      <GameCover game={game} title={title} play="hover" />
-      {tag && (
-        <span className={`game-tag tag-${tag}`}>
-          {tag === "new" ? t("New") : t("Hot")}
+    <FeedbackCover game={game} title={title}>
+      <Link className="game-card" href={href(playPath(game.id))}>
+        <GameCover game={game} title={title} play="hover" />
+        {tag && (
+          <span className={`game-tag tag-${tag}`}>
+            {tag === "new" ? t("New") : t("Hot")}
+          </span>
+        )}
+        <span className="game-card-body">
+          <strong>{title}</strong>
+          <span className="game-pitch">{pick(game.description, l)}</span>
+          <ProgressLine progress={progress} />
         </span>
-      )}
-      <span className="game-card-body">
-        <strong>{title}</strong>
-        <span className="game-pitch">{pick(game.description, l)}</span>
-        <ProgressLine progress={progress} />
-      </span>
-    </Link>
+      </Link>
+    </FeedbackCover>
   );
 }
 
@@ -329,24 +332,26 @@ export function CategoryPage({ category }: { category: Category }) {
       )}
 
       {featured && (
-        <Link className="featured-game" href={href(playPath(featured.id))}>
-          <GameCover
-            game={featured}
-            title={pick(featured.title, l)}
-            size={200}
-            play="view"
-          />
-          <span className="featured-copy">
-            <span className="eyebrow">
-              {tagOf(featured, games!) === "new"
-                ? t("NEW GAME")
-                : t("FEATURED")}
+        <FeedbackCover game={featured} title={pick(featured.title, l)}>
+          <Link className="featured-game" href={href(playPath(featured.id))}>
+            <GameCover
+              game={featured}
+              title={pick(featured.title, l)}
+              size={200}
+              play="view"
+            />
+            <span className="featured-copy">
+              <span className="eyebrow">
+                {tagOf(featured, games!) === "new"
+                  ? t("NEW GAME")
+                  : t("FEATURED")}
+              </span>
+              <strong>{pick(featured.title, l)}</strong>
+              <span>{pick(featured.description, l)}</span>
+              <span className="button">{t("Play")}</span>
             </span>
-            <strong>{pick(featured.title, l)}</strong>
-            <span>{pick(featured.description, l)}</span>
-            <span className="button">{t("Play")}</span>
-          </span>
-        </Link>
+          </Link>
+        </FeedbackCover>
       )}
 
       {started.length > 0 && (
@@ -354,13 +359,15 @@ export function CategoryPage({ category }: { category: Category }) {
           <h2 id="continue-heading">{t("Continue playing")}</h2>
           <div className="continue-games">
             {started.map((g) => (
-              <Link key={g.id} href={href(playPath(g.id))}>
-                <GameCover game={g} title={pick(g.title, l)} size={44} />
-                <span>
-                  <strong>{pick(g.title, l)}</strong>
-                  <ProgressLine progress={progress[g.id]} />
-                </span>
-              </Link>
+              <FeedbackCover key={g.id} game={g} title={pick(g.title, l)}>
+                <Link href={href(playPath(g.id))}>
+                  <GameCover game={g} title={pick(g.title, l)} size={44} />
+                  <span>
+                    <strong>{pick(g.title, l)}</strong>
+                    <ProgressLine progress={progress[g.id]} />
+                  </span>
+                </Link>
+              </FeedbackCover>
             ))}
           </div>
         </section>
@@ -430,10 +437,12 @@ export function TopGames({
         const title = pick(g.title, l);
         return (
           <li key={g.id}>
-            <Link href={href(playPath(g.id))} title={title}>
-              <GameCover game={g} title={title} size={36} />
-              <span>{title}</span>
-            </Link>
+            <FeedbackCover game={g} title={title}>
+              <Link href={href(playPath(g.id))} title={title}>
+                <GameCover game={g} title={title} size={36} />
+                <span>{title}</span>
+              </Link>
+            </FeedbackCover>
           </li>
         );
       })}

@@ -1,3 +1,6 @@
+import { feedbackGame, feedbackQuery } from "./feedback-game";
+import { driveSlug, courseQuery } from "@/data/drive.mjs";
+import { challengeIdFromQuery, referrerFromQuery } from "@/data/challenge.mjs";
 import { avatarPresets } from "@/data/avatars.mjs";
 import { localePath, stripLocale, type Locale } from "./i18n";
 export type CardSide = "OneSide" | "TwoSides";
@@ -136,7 +139,41 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   }
   return copy;
 }
+export function isGamePage(path: string) {
+  const local = stripLocale(path);
+  return /^\/play\/[a-z][a-z0-9]{1,30}\/?$/.test(local) || !!driveSlug(local);
+}
 export function safeDestination(value: string | null, locale: Locale = "en") {
+  if (value && value.startsWith("/") && !value.startsWith("//")) {
+    const path = value.split(/[?#]/, 1)[0],
+      local = stripLocale(path);
+    const query = value.slice(path.length).split("#", 1)[0];
+    if (isGamePage(path)) {
+      const selected = new URLSearchParams(query);
+      const filtered = new URLSearchParams();
+      const challenge = challengeIdFromQuery(query);
+      const by = referrerFromQuery(query);
+      if (challenge) filtered.set("c", challenge);
+      if (by) filtered.set("r", by);
+      for (const key of ["v", "ref"]) {
+        const item = selected.get(key);
+        if (item && /^[a-zA-Z0-9._-]{1,96}$/.test(item))
+          filtered.set(key, item);
+      }
+      const course = driveSlug(local);
+      if (course) {
+        for (const [key, item] of new URLSearchParams(
+          courseQuery(course, query),
+        ))
+          filtered.set(key, item);
+      }
+      return path + (filtered.size ? "?" + filtered : "");
+    }
+    if (local === "/feedback/") {
+      const subject = feedbackGame(query);
+      return path + (subject ? feedbackQuery(subject) : "");
+    }
+  }
   return [
     "/account/",
     "/",
@@ -147,9 +184,6 @@ export function safeDestination(value: string | null, locale: Locale = "en") {
     "/admin/funnel/",
     "/admin/rewards/",
     "/developers/keys/",
-    "/play/crowdrush/",
-    "/play/memory/",
-    "/play/rubikscube/",
   ].includes(stripLocale(value ?? ""))
     ? value!
     : localePath("/", locale);

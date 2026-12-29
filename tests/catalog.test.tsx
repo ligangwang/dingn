@@ -167,9 +167,14 @@ it("the home page features the game an admin picked for it", async () => {
     within(banner).getByText("RUBIKSCUBE", { selector: "strong" }),
   ).toBeTruthy();
   expect(within(banner).getByText("About rubikscube")).toBeTruthy();
-  expect(within(banner).getByRole("link").getAttribute("href")).toMatch(
-    /^\/play\/rubikscube\/?$/,
-  );
+  expect(
+    within(banner).getByRole("link", { name: /Play$/ }).getAttribute("href"),
+  ).toMatch(/^\/play\/rubikscube\/?$/);
+  expect(
+    within(banner)
+      .getByRole("link", { name: "Feedback · RUBIKSCUBE" })
+      .getAttribute("href"),
+  ).toBe("/feedback/?game=rubikscube&version=1.0.0");
 });
 
 it("a game's clip lies over its cover in a banner and on its card", async () => {

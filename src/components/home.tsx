@@ -1,4 +1,6 @@
 "use client";
+import { WorldLink } from "./world-link";
+import { FeedbackCover } from "./feedback-cover";
 import { pick } from "@/lib/i18n";
 import { useLocale } from "@/components/locale";
 import Link from "next/link";
@@ -79,9 +81,7 @@ export function Home() {
               >
                 {gemSurge ? "Browse games" : t("Play a game")}
               </a>
-              <a className="secondary-button" href={worldUrl}>
-                Dingn World ↗
-              </a>
+              <WorldLink className="secondary-button">Dingn World ↗</WorldLink>
             </div>
           </div>
         )}
@@ -151,41 +151,43 @@ function FeaturedGame({ games }: { games: CatalogGame[] }) {
   const title = pick(game.title, locale);
   return (
     <section className="home-featured" aria-label={t("FEATURED")}>
-      <Link className="featured-game" href={href(playPath(game.id))}>
-        <GameCover game={game} title={title} size={200} play="view" />
-        <span className="featured-copy">
-          <span className="eyebrow">{t("FEATURED")}</span>
-          <strong>{title}</strong>
-          <span>{pick(game.description, locale)}</span>
-          <span className="button">{t("Play")}</span>
-        </span>
-      </Link>
+      <FeedbackCover game={game} title={title}>
+        <Link className="featured-game" href={href(playPath(game.id))}>
+          <GameCover game={game} title={title} size={200} play="view" />
+          <span className="featured-copy">
+            <span className="eyebrow">{t("FEATURED")}</span>
+            <strong>{title}</strong>
+            <span>{pick(game.description, locale)}</span>
+            <span className="button">{t("Play")}</span>
+          </span>
+        </Link>
+      </FeedbackCover>
     </section>
   );
 }
 
-const worldUrl = "https://world.dingn.com/";
-
 function WorldCover() {
   const { t } = useLocale();
   return (
-    <a className="world-cover" href={worldUrl}>
-      <img
-        src="/home/dingn-world.jpg"
-        alt=""
-        width={1192}
-        height={708}
-        fetchPriority="high"
-      />
-      <div className="world-cover-caption">
-        <div>
-          <span className="eyebrow" lang="en">
-            San Francisco
-          </span>
-          <strong>Dingn World</strong>
+    <FeedbackCover game={{ id: "world" }} title={"Dingn World"}>
+      <WorldLink className="world-cover">
+        <img
+          src="/home/dingn-world.jpg"
+          alt=""
+          width={1192}
+          height={708}
+          fetchPriority="high"
+        />
+        <div className="world-cover-caption">
+          <div>
+            <span className="eyebrow" lang="en">
+              San Francisco · New York
+            </span>
+            <strong>Dingn World</strong>
+          </div>
+          <span className="button">{t("Play")} ↗</span>
         </div>
-        <span className="button">{t("Play")} ↗</span>
-      </div>
-    </a>
+      </WorldLink>
+    </FeedbackCover>
   );
 }

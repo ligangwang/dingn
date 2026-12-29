@@ -1,8 +1,15 @@
 "use client";
+import { WorldLink } from "./world-link";
 import { useLocale } from "@/components/locale";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  feedbackSubject,
+  feedbackQuery,
+  feedbackGame,
+  type FeedbackGame,
+} from "@/lib/feedback-game";
 import { useSession } from "./session";
 import { submitFeedback } from "@/lib/feedback";
 import { friendlyError } from "@/lib/models";
@@ -16,6 +23,41 @@ export function Feedback() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
+  const [game, setGame] = useState<FeedbackGame | null>(null);
+  const subject = feedbackSubject(game);
+  const context = subject ? subject + "\n" : "";
+  const destination = href("/feedback/") + (game ? feedbackQuery(game) : "");
+  const draftKey = "dingn.feedback.draft";
+  useEffect(() => {
+    const selected = feedbackGame(window.location.search);
+    setGame(selected);
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (!raw) return;
+      sessionStorage.removeItem(draftKey);
+      const { forGame, draft, time } = JSON.parse(raw);
+      if (
+        forGame === feedbackSubject(selected) &&
+        typeof draft === "string" &&
+        Date.now() - time < 15 * 60 * 1000
+      )
+        setMessage(draft.slice(0, 5000 - (forGame ? forGame.length + 1 : 0)));
+    } catch {}
+  }, []);
+  function saveDraft() {
+    try {
+      if (message)
+        sessionStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            draft: message,
+            forGame: subject,
+            time: Date.now(),
+          }),
+        );
+      else sessionStorage.removeItem(draftKey);
+    } catch {}
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy.current || !user) return;
@@ -27,7 +69,10 @@ export function Feedback() {
     setPending(true);
     setError("");
     try {
-      await submitFeedback(user.uid, message);
+      await submitFeedback(user.uid, context + message.trim());
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {}
       setSent(true);
       setMessage("");
     } catch {
@@ -58,6 +103,7 @@ export function Feedback() {
           "Share an idea, report a problem, or tell us what would make dingn better.",
         )}
       </p>
+      {subject && <p className="feedback-game">{subject}</p>}
       <section className="panel">
         {sent ? (
           <div role="status">
@@ -72,7 +118,7 @@ export function Feedback() {
             <textarea
               id="feedback-message"
               required
-              maxLength={5000}
+              maxLength={5000 - context.length}
               rows={7}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -95,7 +141,15 @@ export function Feedback() {
             ) : (
               <>
                 <p>{t("Sign in to submit. Your draft will stay here.")}</p>
-                <Link className="button" href={href("/signin/")}>
+                <Link
+                  className="button"
+                  href={
+                    href("/signin/") +
+                    "?next=" +
+                    encodeURIComponent(destination)
+                  }
+                  onClick={saveDraft}
+                >
                   {t("Sign in with email")}
                 </Link>
                 <button
@@ -116,9 +170,18 @@ export function Feedback() {
           </p>
         )}
       </section>
-      <Link className="quiet-link" href={href("/")}>
-        {t("Back to games")}
-      </Link>
+      {game?.id === "world" ? (
+        <WorldLink className="quiet-link" city={game.city}>
+          {t("Back to games")} · Dingn World
+        </WorldLink>
+      ) : (
+        <Link
+          className="quiet-link"
+          href={href(game ? "/play/" + game.id + "/" : "/")}
+        >
+          {t("Back to games")}
+        </Link>
+      )}
     </div>
   );
 }

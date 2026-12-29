@@ -1,7 +1,11 @@
 "use client";
+import { WorldLink } from "./world-link";
 import { LanguageSwitcher, useLocale } from "@/components/locale";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { FeedbackTip } from "./feedback-tip";
+import { isGamePage, safeDestination } from "@/lib/models";
 import { usePathname } from "next/navigation";
 import { useSession } from "./session";
 import {
@@ -23,6 +27,16 @@ export function Header() {
   const { user, ready, profile, isAdmin, isDeveloper, isTester, stats } =
     useSession();
   const catalog = useCatalog();
+  const [currentSearch, setCurrentSearch] = useState("");
+  useEffect(() => {
+    setCurrentSearch(window.location.search);
+  }, [path]);
+  const login =
+    to("/signin/") +
+    (path && isGamePage(path)
+      ? "?next=" +
+        encodeURIComponent(safeDestination(path + currentSearch, locale))
+      : "");
   const here = (href: string) =>
     path.replace(/\/$/, "") === to(href).replace(/\/$/, "");
   return (
@@ -43,9 +57,8 @@ export function Header() {
           <SparkIcon className="nav-icon" size={18} />
           <span className="nav-label">{t("Challenges")}</span>
         </Link>
-        <a
+        <WorldLink
           className="world-link"
-          href="https://world.dingn.com/"
           target="_blank"
           rel="noopener noreferrer"
           title={t("World")}
@@ -53,7 +66,7 @@ export function Header() {
         >
           <WorldIcon className="nav-icon" size={18} />
           <span className="nav-label">{t("World")}</span>
-        </a>
+        </WorldLink>
         {ready && isAdmin && (
           // The top players. Only admins see it in the menu for now.
           <Link
@@ -110,12 +123,13 @@ export function Header() {
               />
             </Link>
           ) : (
-            <Link className="button small" href={to("/signin/")}>
+            <Link className="button small" href={login}>
               {t("Sign in")}
             </Link>
           )}
         </div>
       </nav>
+      <FeedbackTip uid={user?.uid} path={path} />
     </header>
   );
 }
