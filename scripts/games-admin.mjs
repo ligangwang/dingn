@@ -3,12 +3,16 @@
 // Building and uploading a new version stays in CI (scripts/publish-game.mjs),
 // so every version comes from the repository and passed its tests.
 //
-// Only accounts with the administrator role (scripts/roles.mjs; the same one the
-// feedback inbox checks) may call these, and only as same-origin POSTs. The one
-// exception is reviewing: an admin's review key (scripts/upload-keys.mjs),
-// sent as `Authorization: Bearer dak.…`, may list the games and approve or
-// reject a version from a script, and do nothing else.
-import { ApiError, readBody, refresh, validateOrigin } from "./api.mjs";
+// Website management actions require an administrator's same-origin POST.
+// Review keys can only list games and approve or reject a version. The
+// recording check has its own origin and requires a signed-in administrator.
+import {
+  ApiError,
+  readBody,
+  refresh,
+  throttle,
+  validateOrigin,
+} from "./api.mjs";
 import {
   ID,
   VERSION,
@@ -40,7 +44,10 @@ import { testers } from "./test-accounts.mjs";
 import { hasRole, rolesOf, withRole } from "./roles.mjs";
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || "dingn-193716";
+const recordingPath = "/api/admin/world/recording";
+const worldOrigin = "https://world.dingn.com";
 export const adminGameRoutes = [
+  recordingPath,
   "/api/admin/games",
   "/api/admin/games/update",
   "/api/admin/developers",
@@ -90,6 +97,42 @@ async function requireAdmin(req, res, verify, exchange) {
   if (!hasRole(decoded, "administrator"))
     throw new ApiError(403, "admin-required");
   return decoded;
+}
+
+// The session cookie stays on dingn.com. World receives just the authorized
+// setting for this view. Nothing is written to a room or to the account.
+async function recordingLight(req, res, verify, exchange) {
+  res.setHeader("Vary", "Origin");
+  if (req.headers.origin !== worldOrigin)
+    throw new ApiError(403, "invalid-origin");
+  res.setHeader("Access-Control-Allow-Origin", worldOrigin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  if (req.method === "OPTIONS") {
+    if (req.headers["access-control-request-method"] !== "POST")
+      throw new ApiError(405, "method-not-allowed");
+    res.writeHead(204, {
+      "Access-Control-Allow-Methods": "POST",
+      "Access-Control-Allow-Headers": "Content-Type, X-Dingn-Request",
+      "Cache-Control": "no-store",
+    });
+    return res.end();
+  }
+  if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
+  if (
+    req.headers.authorization ||
+    req.headers["x-dingn-request"] !== "1" ||
+    req.headers["content-type"]?.split(";")[0].trim() !== "application/json"
+  )
+    throw new ApiError(403, "invalid-request");
+  throttle(req);
+  const { city, light } = (await readBody(req)) ?? {};
+  if (
+    !["nyc", "sf"].includes(city) ||
+    !["auto", "day", "night"].includes(light)
+  )
+    throw new ApiError(400, "invalid-request");
+  await requireAdmin(req, res, verify, exchange);
+  return send(res, 200, { city, light });
 }
 
 /** What the admin page shows for one game: newest version first. */
@@ -529,6 +572,10 @@ export async function handleAdminGames(
   { verify, exchange = refresh, users, db } = {},
 ) {
   try {
+    const verifySession =
+      verify ?? (async (token) => (await firebaseAuth()).verifyIdToken(token));
+    if (pathname === recordingPath)
+      return await recordingLight(req, res, verifySession, exchange);
     if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
     // A browser never sends a review key on its own, so a keyed call needs no
     // origin check; everything else must come from the website.
@@ -537,12 +584,7 @@ export async function handleAdminGames(
     const body = await readBody(req);
     const admin = keyed
       ? await adminKeyClaims(req, users ?? (await firebaseAuth()))
-      : await requireAdmin(
-          req,
-          res,
-          verify ?? (async (t) => (await firebaseAuth()).verifyIdToken(t)),
-          exchange,
-        );
+      : await requireAdmin(req, res, verifySession, exchange);
     if (keyed && !keyAllows(pathname, body))
       throw new ApiError(403, "not-allowed-with-key");
     if (pathname === "/api/admin/keys")
