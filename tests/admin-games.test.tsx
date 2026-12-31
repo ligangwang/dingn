@@ -77,6 +77,7 @@ it("never loads games for visitors or non-admins", () => {
   mocks.session.user = null;
   const view = render(<AdminGames />);
   expect(screen.getByRole("heading", { name: "Admin sign-in" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "NYC" })).toBeNull();
   mocks.session.user = { uid: "ordinary" };
   mocks.session.isAdmin = false;
   view.rerender(<AdminGames />);
@@ -84,6 +85,20 @@ it("never loads games for visitors or non-admins", () => {
     screen.getByRole("heading", { name: "Admin access required" }),
   ).toBeTruthy();
   expect(mocks.listGames).not.toHaveBeenCalled();
+  expect(screen.queryByRole("link", { name: "SF" })).toBeNull();
+});
+
+it("opens recording in its own game tab without sharing account data", async () => {
+  render(<AdminGames />);
+  await screen.findByRole("region", { name: "Crowd Rush" });
+  for (const city of ["NYC", "SF"]) {
+    const link = screen.getByRole("link", { name: city });
+    expect(link.getAttribute("href")).toBe(
+      "https://world.dingn.com/" + city.toLowerCase() + "/?record=1",
+    );
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("target")).toBe("_blank");
+  }
 });
 
 it("releases the beta after confirming, and lists the game", async () => {

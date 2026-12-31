@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "./locale";
 import { useSession } from "./session";
+import { WorldLink } from "./world-link";
 import {
   changeGame,
   closeReport,
@@ -152,6 +153,21 @@ function GameList() {
           "New versions come from GitHub or from invited developers' uploads. Here you choose which version players get: making a developer's upload live is how you approve it. Changes reach players within about 30 seconds.",
         )}
       </p>
+      <div className="admin-version-actions">
+        <strong>Dingn World · {t("Video lighting")}</strong>
+        {["nyc", "sf"].map((city) => (
+          <WorldLink
+            key={city}
+            city={city}
+            recording
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button small"
+          >
+            {city.toUpperCase()}
+          </WorldLink>
+        ))}
+      </div>
       <p role="status" aria-live="polite" className="admin-games-notice">
         {notice}
       </p>

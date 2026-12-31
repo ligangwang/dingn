@@ -58,6 +58,113 @@ function call(
   });
 }
 
+test("only a signed-in administrator can choose a private World filming light", async () => {
+  const path = "/api/admin/world/recording";
+  assert(admin.adminGameRoutes.includes(path));
+  const world = "https://world.dingn.com";
+  const settings = { city: "nyc", light: "night" };
+  let claims = { uid: "test", roles: ["administrator", "player"] };
+  let verified = 0;
+  async function ask({
+    method = "POST",
+    body = settings,
+    headers = {},
+    signedIn = true,
+    route = path,
+  } = {}) {
+    const req = Object.assign(Readable.from([JSON.stringify(body)]), {
+      method,
+      url: route,
+      socket: { remoteAddress: "127.0.0.1" },
+      headers: {
+        origin: world,
+        "x-dingn-request": "1",
+        "content-type": "application/json",
+        ...headers,
+      },
+    });
+    const result = { headers: {} };
+    await admin.handleAdminGames(
+      req,
+      {
+        setHeader(key, value) {
+          result.headers[key] = value;
+        },
+        writeHead(status, values) {
+          result.status = status;
+          Object.assign(result.headers, values);
+        },
+        end(data) {
+          result.body = data && JSON.parse(data);
+        },
+      },
+      route,
+      {
+        exchange: signedIn ? async () => "fresh" : undefined,
+        verify: async (token) => {
+          verified++;
+          if (token !== "fresh" || !claims) throw Error();
+          return claims;
+        },
+      },
+    );
+    assert.equal(result.headers["Cache-Control"], "no-store");
+    return result;
+  }
+  const options = await ask({
+    method: "OPTIONS",
+    headers: { "access-control-request-method": "POST" },
+  });
+  assert.equal(options.status, 204);
+  assert.equal(options.headers["Access-Control-Allow-Methods"], "POST");
+  assert.equal(options.headers["Access-Control-Allow-Origin"], world);
+  assert.equal(options.headers["Access-Control-Allow-Credentials"], "true");
+  assert.equal((await ask({ method: "GET" })).status, 405);
+  for (const site of [origin, "null", world + ".example.com", undefined]) {
+    const result = await ask({ headers: { origin: site } });
+    assert.equal(result.status, 403);
+    assert.equal(result.headers["Access-Control-Allow-Origin"], undefined);
+  }
+  for (const headers of [
+    { "x-dingn-request": undefined },
+    { "content-type": "text/plain" },
+    { authorization: "Bearer dak.example" },
+  ]) {
+    assert.equal((await ask({ headers })).status, 403);
+  }
+  for (const body of [
+    null,
+    {},
+    { ...settings, city: "other" },
+    { ...settings, light: "12:00" },
+  ])
+    assert.equal((await ask({ body })).status, 400);
+  const other = await ask({ route: "/api/admin/games" });
+  assert.equal(other.status, 403);
+  assert.equal(other.headers["Access-Control-Allow-Origin"], undefined);
+  assert.equal((await ask({ signedIn: false })).status, 401);
+  assert.equal(verified, 0);
+  for (const city of ["nyc", "sf"]) {
+    for (const light of ["auto", "day", "night"]) {
+      const result = await ask({ body: { city, light } });
+      assert.equal(result.status, 200);
+      assert.deepEqual(result.body, { city, light });
+      assert.equal(result.headers["Access-Control-Allow-Origin"], world);
+    }
+  }
+  assert.equal(verified, 6);
+  claims = { admin: true };
+  assert.equal((await ask()).status, 200);
+  for (const role of ["player", "developer", "tester"]) {
+    claims = { roles: [role] };
+    const result = await ask({ body: { ...settings, admin: true } });
+    assert.equal(result.status, 403);
+    assert.deepEqual(result.body, { error: "admin-required" });
+  }
+  claims = null;
+  assert.equal((await ask()).status, 401);
+});
+
 test("admin changes: release, rollback, beta and catalog listing", () => {
   const record = {
     id: "crowd",
