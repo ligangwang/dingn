@@ -2,6 +2,10 @@
 
 Notes for AI coding agents (Claude Code, Codex, etc.) working in this repo.
 
+## Dingn World cities
+
+Before changing a city, building or shared World component, read the [city building guide](docs/dingn-world-cities.md). Reuse shared components across cities. Live cities are multiplayer and follow their real local time, sun, seasons and weather. Check shared changes in both New York and San Francisco.
+
 ## New dingn games
 
 Start new game repositories from `packages/game-sdk/starter`. Keep points as
