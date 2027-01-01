@@ -21,6 +21,20 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+it("lets a guest return to the same World city from the login form", async () => {
+  const original = window.location.href;
+  try {
+    history.replaceState(null, "", "/signin/?world=play&city=nyc");
+    render(<SignIn />);
+    await screen.findByRole("heading", { name: "Dingn World" });
+    expect(
+      screen.getByRole("link", { name: "Back to games" }).getAttribute("href"),
+    ).toBe("https://world.dingn.com/nyc/?lang=en");
+  } finally {
+    history.replaceState(null, "", original);
+  }
+});
+
 async function signUp(password: string, confirm: string) {
   render(<SignIn />);
   await userEvent.click(
