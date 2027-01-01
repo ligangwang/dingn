@@ -95,7 +95,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         account &&
         !quiet.test(page) &&
         !quiet.test(next) &&
-        query.get("world") !== "1"
+        query.get("world") !== "1" &&
+        query.get("world") !== "play"
       )
         sessionStorage.setItem(feedbackKey, account.uid);
       else sessionStorage.removeItem(feedbackKey);

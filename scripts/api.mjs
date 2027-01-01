@@ -71,10 +71,11 @@ export async function refresh(req, res) {
       `https://securetoken.googleapis.com/v1/token?key=${key}`,
       { grant_type: "refresh_token", refresh_token: token },
     );
-    cookie(res, result.refresh_token);
+    // An optional read-only check must not replace a newer login or logout.
+    if (res) cookie(res, result.refresh_token);
     return result.id_token;
   } catch (e) {
-    if (e.status === 401) cookie(res);
+    if (res && e.status === 401) cookie(res);
     throw e;
   }
 }
@@ -124,6 +125,38 @@ export async function readBody(req) {
     throw new ApiError(400, "invalid-request");
   }
 }
+// Only World-specific endpoints can use this credentialed CORS policy.
+// The regular session, account and admin routes stay same-origin.
+export function worldRequest(req, res) {
+  const worldOrigin = "https://world.dingn.com";
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Vary", "Origin");
+  if (req.headers.origin !== worldOrigin)
+    throw new ApiError(403, "invalid-origin");
+  res.setHeader("Access-Control-Allow-Origin", worldOrigin);
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  if (req.method === "OPTIONS") {
+    if (req.headers["access-control-request-method"] !== "POST")
+      throw new ApiError(405, "method-not-allowed");
+    res.writeHead(204, {
+      "Access-Control-Allow-Methods": "POST",
+      "Access-Control-Allow-Headers": "Content-Type, X-Dingn-Request",
+      "Cache-Control": "no-store",
+    });
+    res.end();
+    return false;
+  }
+  if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
+  if (
+    req.headers.authorization ||
+    req.headers["x-dingn-request"] !== "1" ||
+    req.headers["content-type"]?.split(";")[0].trim() !== "application/json"
+  )
+    throw new ApiError(403, "invalid-request");
+  throttle(req);
+  return true;
+}
+
 export function validateOrigin(req, contentType = "application/json") {
   const allowed = secure
     ? [

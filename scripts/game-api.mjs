@@ -2,7 +2,21 @@
 // here with the Firebase Admin SDK; Firestore rules deny browser writes to
 // `players` and `plays`, so XP can only change through these endpoints.
 import { randomInt } from "node:crypto";
-import { ApiError, hasSession, refresh, validateOrigin } from "./api.mjs";
+import {
+  worldSession,
+  worldClaim,
+  requireRoomRequest,
+  validConnection,
+  issueTicket,
+  redeemTicket,
+} from "./world-session.mjs";
+import {
+  ApiError,
+  hasSession,
+  refresh,
+  validateOrigin,
+  worldRequest,
+} from "./api.mjs";
 import {
   GAMES,
   GameError,
@@ -558,8 +572,35 @@ async function me(req, res) {
   };
 }
 
-// Every route is a same-origin POST (CSRF-checked by validateOrigin), like
-// the rest of the dingn API.
+// The login check never returns the account, Firebase credentials or roles.
+async function worldNickname(req) {
+  const token = await verify(req, null);
+  const { db } = await admin();
+  return ensureNickname(db, token.uid, { tester: hasRole(token, "tester") });
+}
+
+async function session(req, loadNickname, getDB) {
+  const { connection } = (await readJson(req)) ?? {};
+  if (connection !== undefined && !validConnection(connection))
+    throw new ApiError(400, "invalid-request");
+  if (!hasSession(req)) return { nickname: null };
+  try {
+    const nickname = cleanNickname(await loadNickname(req));
+    if (!connection || !nickname) return { nickname };
+    const ticket = await issueTicket(await getDB(), connection, nickname);
+    return { nickname, ticket };
+  } catch (e) {
+    if (e instanceof GameError && e.status === 401) return { nickname: null };
+    throw e;
+  }
+}
+
+async function claim(req, getDB) {
+  const body = await readJson(req);
+  return { verified: await redeemTicket(await getDB(), body ?? {}) };
+}
+
+// Only the World session check accepts a cross-origin POST.
 const routes = {
   "/api/play/start": start,
   "/api/play/finish": finish,
@@ -569,16 +610,34 @@ const routes = {
   // A player's public page: anyone may open it, signed in or not.
   "/api/player": playerPage,
 };
-export const gameRoutes = Object.keys(routes);
+export const gameRoutes = [...Object.keys(routes), worldSession, worldClaim];
 
 /** Handles the XP routes. Returns false for any other path. */
-export async function handleGameApi(req, res, pathname) {
-  const route = routes[pathname];
+export async function handleGameApi(
+  req,
+  res,
+  pathname,
+  loadNickname = worldNickname,
+  getDB = async () => (await admin()).db,
+) {
+  const world = pathname === worldSession;
+  const room = pathname === worldClaim;
+  const route = world
+    ? () => session(req, loadNickname, getDB)
+    : room
+      ? () => claim(req, getDB)
+      : routes[pathname];
   if (!route) return false;
   try {
-    if (req.method !== "POST")
-      throw new GameError(405, "method_not_allowed", "Use POST.");
-    validateOrigin(req);
+    if (world) {
+      if (!worldRequest(req, res)) return true;
+    } else if (room) {
+      requireRoomRequest(req);
+    } else {
+      if (req.method !== "POST")
+        throw new GameError(405, "method_not_allowed", "Use POST.");
+      validateOrigin(req);
+    }
     let timer;
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error("API timeout")), 10_000);
@@ -600,7 +659,7 @@ export async function handleGameApi(req, res, pathname) {
             : "XP is unavailable right now.",
       });
     else {
-      console.error("game api", e);
+      if (!world && !room) console.error("game api", e);
       send(res, 503, {
         error: "unavailable",
         message: "XP is unavailable right now.",

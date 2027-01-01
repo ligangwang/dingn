@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "./session";
 import { friendlyError, isGamePage, safeDestination } from "@/lib/models";
+import { worldDestination } from "@/lib/world-signin";
+
 export function SignIn() {
   const { t, locale, href } = useLocale();
 
@@ -16,29 +18,24 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   // ?create=1 (from a challenge's invitation) opens on "Create account".
-  const [world, setWorld] = useState(false);
+  const [world, setWorld] = useState<string | null>(null);
   const [create, setCreate] = useState(false);
   useEffect(() => {
-    setWorld(new URLSearchParams(window.location.search).get("world") === "1");
-    if (new URLSearchParams(window.location.search).get("create") === "1")
-      setCreate(true);
-  }, []);
+    const query = new URLSearchParams(window.location.search);
+    setWorld(worldDestination(query, locale));
+    if (query.get("create") === "1") setCreate(true);
+  }, [locale]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (
-      ready &&
-      user &&
-      new URLSearchParams(window.location.search).get("world") === "1"
-    ) {
-      window.location.replace("https://assets.dingn.com/?signed-in=1");
-      return;
-    }
     if (ready && user) {
-      const next = safeDestination(
-        new URLSearchParams(window.location.search).get("next"),
-        locale,
-      );
+      const query = new URLSearchParams(window.location.search);
+      const world = worldDestination(query, locale);
+      if (world) {
+        window.location.replace(world);
+        return;
+      }
+      const next = safeDestination(query.get("next"), locale);
       // Play routes are served by the game registry. Load the selected
       // game with the new session even when the player was a guest before.
       if (isGamePage(next.split("?", 1)[0])) window.location.replace(next);
@@ -180,7 +177,12 @@ export function SignIn() {
             {t(error)}
           </p>
         )}
-        <Link className="quiet-link" href={href("/")}>
+        <Link
+          className="quiet-link"
+          href={
+            world?.startsWith("https://world.dingn.com/") ? world : href("/")
+          }
+        >
           {t("Back to games")}
         </Link>
       </section>

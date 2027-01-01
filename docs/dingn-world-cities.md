@@ -25,6 +25,10 @@ Give each city a stable ID, short URL, multiplayer room, safe arrivals and map b
 
 ## Keep cities social
 
+Use Dingn's sign-in on the globe and in every live city. Keep the city usable while checking and when signed out. The shared [World account control](https://github.com/ligangwang/dingnworld/blob/main/world-site/play/public/cities/account.mjs) shows the sign-in link or game nickname. Register new city IDs in its return list and in `src/lib/world-signin.ts`. Return through a fixed short city URL.
+
+Only `https://world.dingn.com` can request a nickname from `/api/world/session`. A room redeems the one-use proof against its own connection ID. Keep account credentials and private profile fields off the socket. Use server-assigned guest numbers and verified names for player labels and chat. Continue to use the socket ID for routing, contact keys for friendships and the movement slot for vehicles.
+
 Every live city supports multiplayer. Keep character and vehicle IDs stable across cities. Show nearby speech above the speaker within 75 m. Clearly distinguish private messages. Use the existing encrypted channel for direct messages, with the same proximity limit for strangers and no distance limit for mutual friends. Reuse Dingn’s language picker and translations. Keep the HUD brief and feedback unobtrusive.
 
 ## Verify before release

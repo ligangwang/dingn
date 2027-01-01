@@ -12,6 +12,7 @@ import {
   refresh,
   throttle,
   validateOrigin,
+  worldRequest,
 } from "./api.mjs";
 import {
   ID,
@@ -45,7 +46,6 @@ import { hasRole, rolesOf, withRole } from "./roles.mjs";
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || "dingn-193716";
 const recordingPath = "/api/admin/world/recording";
-const worldOrigin = "https://world.dingn.com";
 export const adminGameRoutes = [
   recordingPath,
   "/api/admin/games",
@@ -102,29 +102,7 @@ async function requireAdmin(req, res, verify, exchange) {
 // The session cookie stays on dingn.com. World receives just the authorized
 // setting for this view. Nothing is written to a room or to the account.
 async function recordingLight(req, res, verify, exchange) {
-  res.setHeader("Vary", "Origin");
-  if (req.headers.origin !== worldOrigin)
-    throw new ApiError(403, "invalid-origin");
-  res.setHeader("Access-Control-Allow-Origin", worldOrigin);
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  if (req.method === "OPTIONS") {
-    if (req.headers["access-control-request-method"] !== "POST")
-      throw new ApiError(405, "method-not-allowed");
-    res.writeHead(204, {
-      "Access-Control-Allow-Methods": "POST",
-      "Access-Control-Allow-Headers": "Content-Type, X-Dingn-Request",
-      "Cache-Control": "no-store",
-    });
-    return res.end();
-  }
-  if (req.method !== "POST") throw new ApiError(405, "method-not-allowed");
-  if (
-    req.headers.authorization ||
-    req.headers["x-dingn-request"] !== "1" ||
-    req.headers["content-type"]?.split(";")[0].trim() !== "application/json"
-  )
-    throw new ApiError(403, "invalid-request");
-  throttle(req);
+  if (!worldRequest(req, res)) return;
   const { city, light } = (await readBody(req)) ?? {};
   if (
     !["nyc", "sf"].includes(city) ||
